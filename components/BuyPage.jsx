@@ -280,9 +280,11 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     }
   };
 
+  // `cad`: the Canadian list price where Vlad set one (23 Nov 2026, before tax and shipping: Open Concept CA$13,495, single
+  // group CA$22,500, double group CA$24,950); everything else is the US price at the page's rate
   const setups = {
-    'single-group': { name: 'Single-Group Commercial-Grade Espresso Machine', desc: 'Fracino UK dual-fuel espresso machine, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 6000, badge: 'Best Starter Setup', cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Single-Group.png', },
-    'double-group': { name: 'Double-Group Commercial-Grade Espresso Machine', desc: 'Fracino UK dual-fuel espresso machine, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 8000, cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Dual-group.jpg', },
+    'single-group': { name: 'Single-Group Commercial-Grade Espresso Machine', desc: 'Fracino UK dual-fuel espresso machine, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 6000, badge: 'Best Starter Setup', cad: 9005, cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Single-Group.png', },
+    'double-group': { name: 'Double-Group Commercial-Grade Espresso Machine', desc: 'Fracino UK dual-fuel espresso machine, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 8000, cad: 11455, cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Dual-group.jpg', },
     'single-counter': { name: 'Single-Group Commercial-Grade Espresso Machine + Separate Countertop Hot Water Dispenser', desc: 'Fracino UK dual-fuel espresso machine and Fracino UK propane-powered Atlantis hot water dispenser, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 8000, cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Single-group-atlantis.png', },
     'single-multi': { name: 'Single-Group Commercial-Grade Espresso Machine + Multi Grill', desc: 'Fracino UK dual-fuel espresso machine and Fracino UK propane-powered Multi Grill unit, ideal for hot dogs, waffles, and more, plus a full set of Coffee Bike barista appliances (full list in FAQ below).', price: 8500, cert: 'UL Certified — recommended for US and Canada', certPrice: 575, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Espresso-and-Grill.png', },
     'multi-grill': { name: 'Multi Grill', desc: 'Fracino UK propane-powered Multi Grill unit, ideal for hot dogs, waffles, and more.', price: 2500, img: 'https://coffeebike.ca/wp-content/uploads/2026/05/Multi.png', },
@@ -306,23 +308,31 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     digital: { name: 'Digital Start-Up Package', price: 950, prefix: 'Starts at', desc: 'Our team will build a conversion-focused website, work on your local SEO for events and catering lead generation, help establish a social media plan, assist with Facebook and Instagram paid ads, develop marketing creatives such as business cards, and even set up a custom CRM system.' },
   };
 
-  const total = useMemo(() => {
+  const sumBuild = (p) => {
     let t = 0;
-    if (basePackage && basePackages[basePackage]) t += basePackages[basePackage].price || 0;
+    if (basePackage && basePackages[basePackage]) t += p(basePackages[basePackage].price || 0);
     if (setup && setups[setup]) {
-      t += setups[setup].price || 0;
-      if (ulCertifiedMap[setup] && setups[setup].certPrice) t += setups[setup].certPrice;
+      t += p(setups[setup].price || 0, setups[setup].cad);
+      if (ulCertifiedMap[setup] && setups[setup].certPrice) t += p(setups[setup].certPrice);
     }
-    if (color === 'pantone') t += 750;
+    if (color === 'pantone') t += p(750);
     Object.keys(addOns).forEach(k => {
       if (addOns[k] && addOnsList[k] && !addOnsList[k].isCustom) {
-        if (k === 'extraBattery') t += extraBatteryType === 'lithium' ? 575 : 285;
-        else t += addOnsList[k].price;
+        if (k === 'extraBattery') t += p(extraBatteryType === 'lithium' ? 575 : 285);
+        else t += p(addOnsList[k].price);
       }
     });
-    Object.keys(support).forEach(k => { if (support[k] && supportList[k] && !supportList[k].included) t += supportList[k].price; });
+    Object.keys(support).forEach(k => { if (support[k] && supportList[k] && !supportList[k].included) t += p(supportList[k].price); });
     return t;
-  }, [basePackage, setup, ulCertifiedMap, color, addOns, extraBatteryType, support]);
+  };
+  const buildDeps = [basePackage, setup, ulCertifiedMap, color, addOns, extraBatteryType, support];
+  const total = useMemo(() => sumBuild((usd) => usd), buildDeps);
+  // Canadian dollars: the rounded lines a visitor sees, added up (so the total always equals the lines)
+  const toCad = (usd, cad) => cad ?? Math.round(usd * rates.CAD);
+  const totalCad = useMemo(() => sumBuild(toCad), buildDeps);
+  const fmtCadPlain = (n) => `$${n.toLocaleString()} CAD`;
+  const fmtItem = (it) => (currency === 'CAD' ? fmtCadPlain(toCad(it.price, it.cad)) : fmt(it.price));
+  const fmtTotal = () => (currency === 'CAD' ? fmtCadPlain(totalCad) : fmt(total));
 
   const buildSummary = useMemo(() => {
     const lines = [];
@@ -333,7 +343,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     }
     if (setup && setups[setup]) {
       const s = setups[setup];
-      lines.push(`Setup: ${s.name} — ${s.included ? 'Included' : fmt(s.price)}`);
+      lines.push(`Setup: ${s.name} — ${s.included ? 'Included' : fmtItem(s)}`);
       if (ulCertifiedMap[setup] && s.certPrice) lines.push(`  + UL Certification (US/Canada): ${fmt(s.certPrice)}`);
     }
     if (color) {
@@ -366,11 +376,11 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
       });
     }
     lines.push('');
-    lines.push(`Estimated Total: ${fmt(total)} (excludes shipping)`);
+    lines.push(`Estimated Total: ${fmtTotal()} (excludes shipping)`);
     // Black Friday (to 2 Dec 2026): the team reads the same after-discount figure the buyer saw
     if (total >= 15850 && Date.now() < BF_UNTIL) {
       const cad = currency === 'CAD';
-      const after = cad ? Math.round(total * rates.CAD) - 2250 : Math.round((total - 1500) * rates[currency]);
+      const after = cad ? totalCad - 2250 : Math.round((total - 1500) * rates[currency]);
       lines.push(`Black Friday price: ${cur[currency]}${after.toLocaleString()} ${symbols[currency]} (after ${cad ? 'CA$2,250' : 'US$1,500'} off; shipping and taxes are extra)`);
     }
     lines.push(`Currency: ${currency}`);
@@ -394,7 +404,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     const supportMap = { discord: 'Disc', videoGuide: 'VidGd', training: 'Train', consulting: 'Cons', digital: 'Digi' };
     const supportCodes = Object.keys(support).filter(k => support[k]).map(k => supportMap[k] || k);
     if (supportCodes.length) parts.push(`S:${supportCodes.join(',')}`);
-    parts.push(`Tot:${fmt(total)}`);
+    parts.push(`Tot:${fmtTotal()}`);
     let code = parts.join(' | ');
     if (code.length > 250) code = code.slice(0, 247) + '...';
     return code;
@@ -414,7 +424,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   const useStartingPrice = !basePackage && financingStarting;
   const hasFinancingAmount = !!basePackage || useStartingPrice;
   const financingTotals = useMemo(() => {
-    const bikeCAD = useStartingPrice ? 22500 : Math.round(total * rates.CAD);
+    const bikeCAD = useStartingPrice ? 22500 : totalCad;
     const ulCAD = useStartingPrice ? Math.round(setups['single-group'].certPrice * rates.CAD) : 0;
     const subtotalCAD = bikeCAD + ulCAD;
     const tax = Math.round(subtotalCAD * 0.12);
@@ -493,7 +503,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   // the quote questions inside "Schedule a Call": Canadian dollars = the Canadian form (financing), everyone else = US
   const quoteMarket = variantKey === 'us' ? 'us' : currency === 'CAD' ? 'ca' : 'us';
   // Black Friday (to 2 Dec 2026): CA$2,250 off for Canadian orders, US$1,500 off for US + international ones
-  const bfOff = currency === 'CAD' ? { label: 'CA$2,250', after: Math.round(total * rates.CAD) - 2250 } : { label: 'US$1,500', after: Math.round((total - 1500) * rates[currency]) };
+  const bfOff = currency === 'CAD' ? { label: 'CA$2,250', after: totalCad - 2250 } : { label: 'US$1,500', after: Math.round((total - 1500) * rates[currency]) };
   const bfAfter = `${cur[currency]}${Math.max(0, bfOff.after).toLocaleString()} ${symbols[currency]}`;
   const bfLock = (where) => { try { window.gtag && window.gtag('event', 'bf_lock_click', { where, market: currency, answer: String(Math.round(total)) }); } catch (e) {} };
   // only a fully equipped build qualifies (Vlad, 24 Nov 2026): a total of US$15,850 or more
@@ -564,7 +574,8 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   };
 
   // what the calculator compares against: the sales page's fully equipped build, or the variant's typical build
-  const buildRef = variant?.buildCost ?? 15850;
+  // in Canadian dollars the starting build is CA$22,500 (the advertised price), not US$15,850 converted
+  const buildRef = currency === 'CAD' ? 22500 / rates.CAD : (variant?.buildCost ?? 15850);
   const calc = useMemo(() => {
     if (calcMode === 'retail') {
       const dailyRevenue = retailCups * retailPrice;
@@ -956,18 +967,18 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
           <div className="bf-offer text-right flex-shrink-0">
             <div className="text-[10px] uppercase tracking-wider font-bold" style={{ color: RED }}>Black Friday price</div>
             <div className="text-lg font-extrabold leading-tight" style={{ color: RED }}>{bfAfter}</div>
-            <div className="text-[11px] text-zinc-500 leading-tight"><span className="line-through">{fmt(total)}</span> · −{bfOff.label}</div>
+            <div className="text-[11px] text-zinc-500 leading-tight"><span className="line-through">{fmtTotal()}</span> · −{bfOff.label}</div>
             <div className="text-[11px] font-semibold text-zinc-700 leading-tight">Shipping and taxes are extra</div>
           </div>
           <div className="bf-fallback text-right flex-shrink-0">
             <div className="text-[10px] uppercase tracking-wider font-bold text-zinc-500">Total</div>
-            <div className="text-base font-bold" style={{ color: RED }}>{fmt(total)}</div>
+            <div className="text-base font-bold" style={{ color: RED }}>{fmtTotal()}</div>
           </div>
         </>
       ) : (
         <div className="text-right flex-shrink-0">
           <div className="text-[10px] uppercase tracking-wider font-bold text-zinc-500">Total</div>
-          <div className="text-base font-bold" style={{ color: RED }}>{fmt(total)}</div>
+          <div className="text-base font-bold" style={{ color: RED }}>{fmtTotal()}</div>
         </div>
       )}
     </div>
@@ -1001,7 +1012,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                   </div>
                   <div className="text-right flex-shrink-0">
                     <div className="text-[10px] uppercase tracking-wider font-bold text-zinc-500">Total</div>
-                    <div className="text-base font-bold" style={{ color: RED }}>{fmt(total)}</div>
+                    <div className="text-base font-bold" style={{ color: RED }}>{fmtTotal()}</div>
                   </div>
                 </div>
                 <div className="text-[10px] text-zinc-500 mt-1.5 flex items-center gap-1">
@@ -1043,7 +1054,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                     <div className="mb-5">
                       <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
                         <h3 className="text-sm font-bold">Your Coffee Bike Build</h3>
-                        <div className="text-xs text-zinc-500">Estimated total: <span className="font-bold text-zinc-900">{fmt(total)}</span></div>
+                        <div className="text-xs text-zinc-500">Estimated total: <span className="font-bold text-zinc-900">{fmtTotal()}</span></div>
                       </div>
                       <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3 max-h-40 overflow-y-auto">
                         <pre className="text-[11px] text-zinc-700 leading-relaxed whitespace-pre-wrap font-sans">{buildSummary}</pre>
@@ -1297,7 +1308,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
             {total > 0 ? (
               <>
                 <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-semibold leading-none mb-0.5">Your Build</div>
-                <div className="text-base font-bold text-white truncate">{fmt(total)}</div>
+                <div className="text-base font-bold text-white truncate">{fmtTotal()}</div>
               </>
             ) : (
               <>
@@ -1375,7 +1386,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                       <img loading="lazy" decoding="async" src={setups[setup].img} alt="" className="w-10 h-10 rounded object-cover flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold leading-tight">{setups[setup].name}</div>
-                        <div className="text-xs text-zinc-700 mt-0.5">{setups[setup].included ? 'Included' : fmt(setups[setup].price)}</div>
+                        <div className="text-xs text-zinc-700 mt-0.5">{setups[setup].included ? 'Included' : fmtItem(setups[setup])}</div>
                       </div>
                     </div>
                   ) : (
@@ -1473,7 +1484,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                 <div className="text-[9px] uppercase tracking-wider text-zinc-400 font-semibold leading-none mb-0.5">{mobileSummaryOpen ? 'Tap to close' : 'Your Build · Tap for details'}</div>
                 {total > 0 ? (
   <div className="text-xl font-black text-white leading-tight">
-    {fmt(total)}
+    {fmtTotal()}
   </div>
 ) : (
   <div className="text-base font-black text-white leading-tight">
@@ -1901,7 +1912,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                       <div className="text-[11px] font-semibold mb-1 leading-tight">{s.name}</div>
                       <div className="text-[10px] text-zinc-600 mb-2 leading-snug">{s.desc}</div>
                       {s.badge && <div className="inline-block text-[9px] font-semibold px-1.5 py-0.5 rounded mb-1 text-white w-fit" style={{ backgroundColor: RED }}>{s.badge}</div>}
-                      <div className="text-xs font-bold mt-auto">{s.included ? 'Included' : fmt(s.price)}</div>
+                      <div className="text-xs font-bold mt-auto">{s.included ? 'Included' : fmtItem(s)}</div>
                       {s.cert && (
                         <div onClick={(e) => { e.stopPropagation(); setUlCertifiedMap(m => ({ ...m, [key]: !m[key] })); }} className="mt-1.5 pt-1.5 border-t border-zinc-100 flex items-start gap-1.5 cursor-pointer hover:bg-zinc-50 -mx-2 px-2 pb-1.5 rounded-b">
                           <div className="w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 mt-0.5" style={{ backgroundColor: ulCertifiedMap[key] ? RED : 'white', borderColor: ulCertifiedMap[key] ? RED : '#d4d4d8', borderWidth: '1.5px' }}>
@@ -2052,7 +2063,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                         <img loading="lazy" decoding="async" src={setups[setup].img} alt="" className="w-12 h-12 rounded object-cover flex-shrink-0" />
                         <div className="flex-1 min-w-0">
                           <div className="text-sm font-semibold leading-tight">{setups[setup].name}</div>
-                          <div className="text-sm text-zinc-700 mt-1">{setups[setup].included ? 'Included' : fmt(setups[setup].price)}</div>
+                          <div className="text-sm text-zinc-700 mt-1">{setups[setup].included ? 'Included' : fmtItem(setups[setup])}</div>
                         </div>
                       </div>
                       {ulCertifiedMap[setup] && setups[setup].cert && (
@@ -2167,7 +2178,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                   <div className="text-xs text-zinc-600 font-semibold uppercase mb-1">Estimated Total</div>
                   {total > 0 ? (
   <div className="text-3xl lg:text-4xl font-bold mb-3">
-    {fmt(total)}
+    {fmtTotal()}
   </div>
 ) : (
   <div className="text-base lg:text-lg font-bold text-zinc-500 leading-tight mb-3">
