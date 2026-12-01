@@ -81,6 +81,8 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   const [paymentStarted, setPaymentStarted] = useState(false);
   const [financingCountry, setFinancingCountry] = useState('ca');
   const [financingInterest, setFinancingInterest] = useState(null);
+  // the financing window with no build: the visitor chose "Use starting price"
+  const [financingStarting, setFinancingStarting] = useState(false);
   const [retailCups, setRetailCups] = useState(50);
   const [retailPrice, setRetailPrice] = useState(5.5);
   const [retailDays, setRetailDays] = useState(18);
@@ -405,18 +407,34 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     return `${baseUrl}?coffee_bike_build=${encodeURIComponent(buildSummary)}&notes=${encodeURIComponent(buildSummary)}`;
   }, [buildSummary, basePackage]);
 
+  // The amount to apply for (Vlad, 1 Dec 2026). With a build: the build. Without one, on the visitor's tap: the
+  // fully equipped price the page advertises (CA$22,500 / US$15,850) plus UL certification. Then tax and shipping in
+  // Canada, shipping in the US (his sales rulings of 23 Nov: shipping averages US$1,850-2,500, the Equinox amount is the
+  // build plus about US$2,500; CA$1,950-3,250 in Canada, where the page has always used CA$2,250).
+  const useStartingPrice = !basePackage && financingStarting;
+  const hasFinancingAmount = !!basePackage || useStartingPrice;
   const financingTotals = useMemo(() => {
-    const subtotalCAD = Math.round(total * rates.CAD);
+    const bikeCAD = useStartingPrice ? 22500 : Math.round(total * rates.CAD);
+    const ulCAD = useStartingPrice ? Math.round(setups['single-group'].certPrice * rates.CAD) : 0;
+    const subtotalCAD = bikeCAD + ulCAD;
     const tax = Math.round(subtotalCAD * 0.12);
     const shipping = 2250;
     const grandTotal = subtotalCAD + tax + shipping;
-    return { subtotalCAD, tax, shipping, grandTotal };
-  }, [total]);
+    return { bikeCAD, ulCAD, subtotalCAD, tax, shipping, grandTotal };
+  }, [total, useStartingPrice]);
+  const financingUsTotals = useMemo(() => {
+    const bike = useStartingPrice ? 15850 : Math.round(total);
+    const ul = useStartingPrice ? setups['single-group'].certPrice : 0;
+    const shipping = 2500;
+    return { bike, ul, shipping, grandTotal: bike + ul + shipping };
+  }, [total, useStartingPrice]);
   // the lender for the buyer's country: the US page has only Equinox Funding; the sales page lets the buyer pick
-  const financingUsd = Math.round(total);
-  const lender = (variant?.lender ?? financingCountry) === 'us'
-    ? { key: 'us', name: 'Equinox Funding', currency: 'USD', amount: financingUsd, intro: 'Financing from US$299/month (up to 84 months) through Equinox Funding, on approved credit. You apply on their site with Coffee Bike World as the vendor and your build total in US dollars.', amountHelp: 'Enter this as the amount you want to finance, in US dollars, with Coffee Bike World as the vendor.', applyHelp: 'The link opens Equinox Funding\u2019s own application.' }
+  const financingCountryKey = (variant?.lender ?? financingCountry) === 'us' ? 'us' : 'ca';
+  const lender = financingCountryKey === 'us'
+    ? { key: 'us', name: 'Equinox Funding', currency: 'USD', amount: financingUsTotals.grandTotal, intro: 'Financing from US$299/month (up to 84 months) through Equinox Funding, on approved credit. You apply on their site with Coffee Bike World as the vendor and your total in US dollars.', amountHelp: 'Enter this as the amount you want to finance, in US dollars, with Coffee Bike World as the vendor.', applyHelp: 'The link opens Equinox Funding\u2019s own application.' }
     : { key: 'ca', name: 'iFinance', currency: 'CAD', amount: financingTotals.grandTotal, intro: 'Financing from CA$475/month (up to 84 months) through iFinance, on approved credit.', amountHelp: 'Enter this as the amount you want to finance when you fill in the iFinance application.', applyHelp: 'The link opens iFinance Canada\u2019s secure online application.' };
+
+  const financingBasis = `${FINANCING[financingCountryKey].from}/month is ${FINANCING[financingCountryKey].basis.replace(/^Based/, 'based')} Your payment depends on your own amount.`;
 
   // WhatsApp: the message carries the visitor's build when there is one, so the chat starts where they left off
   const whatsappHref = useMemo(() => {
@@ -496,10 +514,10 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   // the configured build and the financing interest go with every request from this page, as they did in the old Save
   // My Build form (Vlad, 10 Nov 2026: "submit my build as well, and it should record the build")
   const quoteExtra = useMemo(() => {
-    const build = [buildSummary && basePackage ? buildSummary : '', financingInterest ? `Financing interest: ${financingInterest}, on approved credit` : ''].filter(Boolean).join('\n');
+    const build = [buildSummary && basePackage ? buildSummary : '', financingInterest ? `Financing interest: ${financingInterest}, on approved credit${useStartingPrice ? ` (no build yet; starting price used: ${financingCountryKey === 'us' ? `US$${financingUsTotals.grandTotal.toLocaleString()}` : `CA$${financingTotals.grandTotal.toLocaleString()}`} with UL certification${financingCountryKey === 'us' ? ' and shipping' : ', tax and shipping'})` : ''}` : ''].filter(Boolean).join('\n');
     // the OS takes up to 2,000 characters; a longer build must never block the request
     return { build: build ? build.slice(0, 1990) : undefined };
-  }, [buildSummary, basePackage, financingInterest]);
+  }, [buildSummary, basePackage, financingInterest, useStartingPrice, financingCountryKey, financingUsTotals, financingTotals]);
   const openDeposit = () => { setBuildCopied(false); setPaymentStarted(false); setDepositModalOpen(true); };
   const openFinancing = () => { setFinancingAmountCopied(false); setFinancingCountry(variantKey === 'us' ? 'us' : currency === 'CAD' ? 'ca' : 'us'); setFinancingModalOpen(true); };
 
@@ -525,6 +543,17 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
   const handleProceedToStripe = () => {
     setPaymentStarted(true);
     window.open('https://buy.stripe.com/cNibJ31nd3QeczHfjnaVa07', '_blank', 'noopener,noreferrer');
+  };
+
+  // the financing window's two ways on when there is no build yet (Vlad, 1 Dec 2026)
+  const buildForFinancing = () => {
+    try { window.gtag && window.gtag('event', 'financing_build_click', { where: 'financing_window' }); } catch (e) {}
+    setFinancingModalOpen(false);
+    setTimeout(() => document.getElementById('configurator-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
+  const chooseStartingPrice = () => {
+    try { window.gtag && window.gtag('event', 'financing_starting_price_click', { where: 'financing_window', market: financingCountryKey }); } catch (e) {}
+    setFinancingStarting(true);
   };
 
   // the lender's application follows once the build is sent (never before the lead is in): the interest rides along to the inquiry form
@@ -1117,35 +1146,54 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                   </div>
                 </div>
               ) : (
-                <div className="mb-4 p-3 rounded-lg border border-amber-200 bg-amber-50 text-xs text-amber-900 leading-relaxed">
-                  You haven't configured a build yet. Use the configurator first, so the amount you apply for matches the bike you want.
+                <div className="mb-4 p-4 rounded-lg border border-amber-200 bg-amber-50 text-amber-900">
+                  <p className="text-[13px] leading-relaxed">
+                    {useStartingPrice
+                      ? <>Using the <strong>starting price</strong>: a fully equipped Coffee Bike with a single-group espresso machine, plus UL certification. Build yours any time to use your own total.</>
+                      : <>You haven&apos;t built your Coffee Bike yet. Build it first, so the amount you apply for matches the bike you want, or use the starting price for an estimate.</>}
+                  </p>
+                  <div className="mt-3 flex flex-col sm:flex-row gap-2">
+                    <button type="button" onClick={buildForFinancing} className={`flex-1 inline-flex items-center justify-center gap-2 rounded border-2 px-4 py-3 text-sm font-bold transition ${useStartingPrice ? 'bg-white hover:bg-zinc-50' : 'text-white hover:opacity-90'}`} style={useStartingPrice ? { borderColor: RED, color: RED } : { borderColor: RED, backgroundColor: RED }}>
+                      Build your Coffee Bike <ArrowRight className="w-4 h-4" />
+                    </button>
+                    {useStartingPrice ? null : (
+                      <button type="button" onClick={chooseStartingPrice} className="flex-1 inline-flex items-center justify-center rounded border-2 bg-white px-4 py-3 text-sm font-bold transition hover:bg-zinc-50" style={{ borderColor: RED, color: RED }}>
+                        Use starting price
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
-              {lender.key === 'ca' ? (
+              {!hasFinancingAmount ? null : lender.key === 'ca' ? (
                 <div className="mb-4">
                   <h3 className="text-sm font-bold mb-2">Estimated amount to finance <span className="text-xs font-normal text-zinc-500">(in CAD)</span></h3>
                   <div className="rounded-lg border border-zinc-200 overflow-hidden">
-                    <div className="px-4 py-2.5 flex items-center justify-between text-sm border-b border-zinc-100"><span className="text-zinc-700">Coffee Bike build (subtotal)</span><span className="font-semibold">{fmtCAD(financingTotals.subtotalCAD)}</span></div>
-                    <div className="px-4 py-2.5 flex items-center justify-between text-sm border-b border-zinc-100"><span className="text-zinc-700">Estimated tax <span className="text-xs text-zinc-500">(12%, BC; varies by province)</span></span><span className="font-semibold">+ {fmtCAD(financingTotals.tax)}</span></div>
-                    <div className="px-4 py-2.5 flex items-center justify-between text-sm border-b border-zinc-100"><span className="text-zinc-700">Shipping <span className="text-xs text-zinc-500">(estimated, confirmed before you order)</span></span><span className="font-semibold">+ {fmtCAD(financingTotals.shipping)}</span></div>
-                    <div className="px-4 py-3 flex items-center justify-between" style={{ backgroundColor: RED_TINT }}><span className="font-bold">Estimated total to finance</span><span className="font-bold text-lg" style={{ color: RED }}>{fmtCAD(financingTotals.grandTotal)}</span></div>
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">{useStartingPrice ? 'Fully equipped Coffee Bike' : 'Coffee Bike build (subtotal)'}</span><span className="font-semibold whitespace-nowrap">{fmtCAD(useStartingPrice ? financingTotals.bikeCAD : financingTotals.subtotalCAD)}</span></div>
+                    {useStartingPrice ? <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">UL certification</span><span className="font-semibold whitespace-nowrap">+ {fmtCAD(financingTotals.ulCAD)}</span></div> : null}
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">Estimated tax <span className="text-xs text-zinc-500">(12%, BC; varies by province)</span></span><span className="font-semibold whitespace-nowrap">+ {fmtCAD(financingTotals.tax)}</span></div>
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">Shipping <span className="text-xs text-zinc-500">(estimated, confirmed before you order)</span></span><span className="font-semibold whitespace-nowrap">+ {fmtCAD(financingTotals.shipping)}</span></div>
+                    <div className="px-4 py-3 flex items-center justify-between gap-3" style={{ backgroundColor: RED_TINT }}><span className="font-bold">Estimated total to finance</span><span className="font-bold text-lg whitespace-nowrap" style={{ color: RED }}>{fmtCAD(financingTotals.grandTotal)}</span></div>
                   </div>
-                  <div className="text-[10px] text-zinc-500 mt-2 leading-relaxed">Tax and shipping are estimates, and the lender decides what it finances. Final figures are confirmed with you before any payment.</div>
+                  <div className="text-[10px] text-zinc-500 mt-2 leading-relaxed">Tax and shipping are estimates, and the lender decides what it finances. Final figures are confirmed with you before any payment. {financingBasis}</div>
                 </div>
               ) : (
                 <div className="mb-4">
-                  <h3 className="text-sm font-bold mb-2">Amount to enter on the application <span className="text-xs font-normal text-zinc-500">(in USD)</span></h3>
+                  <h3 className="text-sm font-bold mb-2">Estimated amount to finance <span className="text-xs font-normal text-zinc-500">(in USD)</span></h3>
                   <div className="rounded-lg border border-zinc-200 overflow-hidden">
-                    <div className="px-4 py-3 flex items-center justify-between" style={{ backgroundColor: RED_TINT }}><span className="font-bold">Build estimate</span><span className="font-bold text-lg" style={{ color: RED }}>${financingUsd.toLocaleString()} USD</span></div>
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">{useStartingPrice ? 'Fully equipped Coffee Bike' : 'Coffee Bike build (subtotal)'}</span><span className="font-semibold whitespace-nowrap">${financingUsTotals.bike.toLocaleString()} USD</span></div>
+                    {useStartingPrice ? <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">UL certification</span><span className="font-semibold whitespace-nowrap">+ ${financingUsTotals.ul.toLocaleString()} USD</span></div> : null}
+                    <div className="px-4 py-2.5 flex items-center justify-between gap-3 text-sm border-b border-zinc-100"><span className="text-zinc-700">Shipping <span className="text-xs text-zinc-500">(estimated, confirmed before you order)</span></span><span className="font-semibold whitespace-nowrap">+ ${financingUsTotals.shipping.toLocaleString()} USD</span></div>
+                    <div className="px-4 py-3 flex items-center justify-between gap-3" style={{ backgroundColor: RED_TINT }}><span className="font-bold">Estimated total to finance</span><span className="font-bold text-lg whitespace-nowrap" style={{ color: RED }}>${financingUsTotals.grandTotal.toLocaleString()} USD</span></div>
                   </div>
-                  <div className="text-[10px] text-zinc-500 mt-2 leading-relaxed">Tax and shipping are not included, and the lender decides what it finances. This is an estimate, not approved funding.</div>
+                  <div className="text-[10px] text-zinc-500 mt-2 leading-relaxed">Shipping is an estimate and tax is not included, and the lender decides what it finances. This is an estimate, not approved funding. {financingBasis}</div>
                 </div>
               )}
               <div className="mb-4 rounded-lg border-2 p-4" style={{ borderColor: RED, backgroundColor: RED_TINT }}>
                 <div className="flex items-start gap-2 mb-3">
                   <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-white text-xs font-bold mt-0.5" style={{ backgroundColor: RED }}>1</div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-sm font-bold mb-1">Copy your amount</div>
+                    <div className="text-sm font-bold mb-1">{hasFinancingAmount ? 'Copy your amount' : 'Get your amount'}</div>
+                    {!hasFinancingAmount ? <div className="text-xs text-zinc-700 leading-relaxed">Build your Coffee Bike or use the starting price above, and the amount to apply for appears here.</div> : (<>
                     <div className="text-xs text-zinc-700 leading-relaxed mb-2">{lender.amountHelp}</div>
                     <div className="bg-white border border-zinc-300 rounded p-2 mb-2 flex items-center justify-between">
                       <code className="text-sm font-bold text-zinc-900">{lender.amount.toLocaleString()}</code>
@@ -1154,13 +1202,14 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                     <button onClick={() => copyFinancingAmount(lender.amount)} className={`inline-flex items-center gap-2 px-4 py-2 rounded text-xs font-bold uppercase tracking-wider transition ${financingAmountCopied ? 'bg-green-600 text-white' : 'bg-white border-2 hover:bg-zinc-50'}`} style={financingAmountCopied ? {} : { borderColor: RED, color: RED }}>
                       {financingAmountCopied ? (<><Check className="w-3.5 h-3.5" strokeWidth={3} /> Copied</>) : 'Copy amount'}
                     </button>
+                    </>)}
                   </div>
                 </div>
                 <div className="flex items-start gap-2 pt-3 border-t border-white/60 mb-3">
                   <div className="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 text-white text-xs font-bold mt-0.5" style={{ backgroundColor: RED }}>2</div>
                   <div className="flex-1">
-                    <div className="text-sm font-bold mb-1">Send your build</div>
-                    <div className="text-xs text-zinc-700 leading-relaxed">Send the inquiry form and your build goes to our team with your interest in financing noted. We then send you the {lender.name} application link.</div>
+                    <div className="text-sm font-bold mb-1">{basePackage ? 'Send your build' : 'Send your request'}</div>
+                    <div className="text-xs text-zinc-700 leading-relaxed">{basePackage ? 'Send the inquiry form and your build goes to our team with your interest in financing noted.' : 'Send the inquiry form and our team gets your request with your interest in financing noted.'} We then send you the {lender.name} application link.</div>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 pt-3 border-t border-white/60">
@@ -1172,7 +1221,7 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
                 </div>
               </div>
               <button onClick={sendBuildForFinancing} className="block w-full text-white font-bold py-3.5 rounded text-sm hover:opacity-90 text-center transition flex items-center justify-center gap-2" style={{ backgroundColor: RED }}>
-                Send my build <ArrowRight className="w-4 h-4" />
+                {basePackage ? 'Send my build' : 'Send my request'} <ArrowRight className="w-4 h-4" />
               </button>
               <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[10px] text-zinc-500 mt-3">
                 <span>On approved credit</span>
@@ -1770,18 +1819,6 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
     </div>
   </div>
 )}
-      {/* financing in plain words (founder, 31 Oct 2026: "mentioned on the configurator but also reflected somewhere separately") */}
-      <section id="financing" className="py-10 px-6 bg-white" style={{ scrollMarginTop: '80px' }}>
-        <div className="max-w-5xl mx-auto">
-          <FinancingBanner
-            market={quoteMarket}
-            heading="Financing your Coffee Bike"
-            altLine={variant ? null : quoteMarket === 'us' ? FINANCING.ca.line.replace('Financing from', 'Canada: from') : FINANCING.us.line.replace('Financing from', 'United States: from')}
-            cta={<button type="button" onClick={openFinancing} className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-bold text-white transition hover:opacity-90" style={{ backgroundColor: RED }}>See how it works <ArrowRight className="w-4 h-4" /></button>}
-          />
-        </div>
-      </section>
-
       <div id="configurator-section" className="py-12 px-6 bg-zinc-50 border-y border-zinc-200" style={{ scrollMarginTop: '80px' }}>
         <div className="max-w-[1400px] mx-auto">
           <div className="mb-6 text-center">
@@ -2165,6 +2202,18 @@ export default function CoffeeBikePage({ variantKey = null } = {}) {
           </div>
         </div>
       </div>
+      {/* after the Builder since 1 Dec 2026: the visitor has a total by then (Vlad). Financing in plain words (founder, 31 Oct 2026: "mentioned on the configurator but also reflected somewhere separately") */}
+      <section id="financing" className="py-10 px-6 bg-white" style={{ scrollMarginTop: '80px' }}>
+        <div className="max-w-5xl mx-auto">
+          <FinancingBanner
+            market={quoteMarket}
+            heading="Financing your Coffee Bike"
+            altLine={variant ? null : quoteMarket === 'us' ? FINANCING.ca.line.replace('Financing from', 'Canada: from') : FINANCING.us.line.replace('Financing from', 'United States: from')}
+            cta={<button type="button" onClick={openFinancing} className="inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-bold text-white transition hover:opacity-90" style={{ backgroundColor: RED }}>See how it works <ArrowRight className="w-4 h-4" /></button>}
+          />
+        </div>
+      </section>
+
       <section className="bg-white border-t border-zinc-200 px-6 py-6">
   <div className="mx-auto max-w-5xl rounded-2xl border border-zinc-200 bg-zinc-50 px-5 py-5 shadow-sm">
     <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
