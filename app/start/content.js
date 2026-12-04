@@ -34,8 +34,6 @@ export const WALKTHROUGH_ID = 'uVGy63fO6uk';
  *  US pages carry the US and international amount, Canadian pages the Canadian one. Ends by itself: BF_UNTIL is the
  *  first moment of 3 Dec in Vancouver (UTC-7); the layout hides every .bf-offer element from then on. */
 export const BF_UNTIL = 1796000000000; // ended early on 1 Dec 2026 on Vlad's word ("reverse all Black Friday promotions ... now"); was 1796281200000 = 3 Dec 00:00 Vancouver
-// From this moment (3 Dec 2026 00:00 Vancouver) a visitor who is only researching is not reported to Meta as a lead.
-export const META_INTENT_FROM = 1796281200000;
 export const BF_SPRING = 'Order now and be ready to serve by spring 2027.';
 // Vlad, 21 Nov 2026: the $250 deposit is fully refundable, and one placed by Dec 2 locks in the Black Friday discount
 export const BF_DEPOSIT = 'A fully refundable $250 deposit placed by Dec 2 locks in your discount.';
