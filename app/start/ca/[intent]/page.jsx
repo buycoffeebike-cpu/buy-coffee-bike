@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import StartPage from '../../StartPage';
+import PlanPage from '../../PlanPage';
 import { INTENTS, INTENT_KEYS, pageMeta } from '../../content';
 
 // Canadian twin of /start/<intent>: same page, prices in Canadian dollars.
@@ -15,5 +16,6 @@ export function generateMetadata({ params }) {
 
 export default function Page({ params }) {
   if (!INTENTS[params.intent]) notFound();
+  if (params.intent === 'plan') return <PlanPage market="ca" />;
   return <StartPage market="ca" intent={params.intent} />;
 }

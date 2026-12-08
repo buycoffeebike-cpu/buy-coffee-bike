@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import StartPage from '../StartPage';
+import PlanPage from '../PlanPage';
 import { INTENTS, INTENT_KEYS, pageMeta } from '../content';
 
 // One pre-built US page per search intent (truck, van, trailer, cart, start, franchise, compare), so the headline
@@ -16,5 +17,6 @@ export function generateMetadata({ params }) {
 
 export default function Page({ params }) {
   if (!INTENTS[params.intent]) notFound();
+  if (params.intent === 'plan') return <PlanPage market="us" />;
   return <StartPage market="us" intent={params.intent} />;
 }

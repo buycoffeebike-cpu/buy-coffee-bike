@@ -97,7 +97,7 @@ export const MARKETS = {
     thanksNote: "Options and shipping to your address come on top.",
     phonePlaceholder: "+1 555 555 0123",
     cityPlaceholder: "e.g. Austin, TX",
-    ownersFirst: ["Portland, OR", "Lithia, FL", "Lawndale, CA", "Tempe, AZ"],
+    ownersFirst: ["Portland, OR", "Lithia, FL", "Lawndale, CA"],
   },
   ca: {
     key: "ca",
@@ -198,6 +198,15 @@ export const INTENTS = {
     compare: 'cafe',
     title: 'The Coffee Bike: a complete mobile coffee shop on an electric bike',
   },
+  // Meta ads, cold scrollers (7 Dec 2026, after Astra's second review): its own page (PlanPage.jsx). It asks for the
+  // Coffee Bike Starter Pack, an introduction and not a total, with the Buy page's whole price list on the page.
+  plan: {
+    eyebrow: 'Make 2027 the year',
+    h1: 'Open your own coffee shop. On three wheels.',
+    sub: 'A complete mobile coffee shop on a custom-branded electric bike, delivered to your door. See the equipment, the full price list and the owners who run one.',
+    compare: 'cafe',
+    title: 'Open your own coffee shop on three wheels',
+  },
   // Meta ads (the "build something of your own" reel, caption "Make 2027 the year you open your own coffee business")
   own: {
     eyebrow: 'Make 2027 the year',
@@ -231,9 +240,9 @@ export const TRUST = [
 
 /** From the Coffee Bike Vol. 2 specification and health inquiry package (the PDF linked on the page). */
 export const SPECS = [
-  { k: 'Body', v: '120 × 90 cm (47 × 35 in), 151 cm tall closed' },
+  { k: 'Size', v: '261 cm long and 202 cm tall (103 × 80 in); the service body is 120 × 90 cm (47 × 35 in)' },
   { k: 'Payload', v: 'About 200–300 kg (440–660 lb)' },
-  { k: 'Motor', v: '500, 750 or 1,250 W to suit local rules; pedal assist and throttle' },
+  { k: 'Motor', v: 'Electric motor matched to your local rules; pedal assist and throttle' },
   { k: 'Water', v: 'Fresh 50 L, waste 60 L, hot and cold on demand; tanks can be resized' },
   { k: 'Power', v: '2,000 W inverter, smart chargers, 200 W solar roof; switches to shore power' },
   { k: 'Output', v: 'About 60–100 drinks an hour, depending on menu and barista' },
@@ -341,18 +350,26 @@ export const FEATURES = [
  * The owner reviews exactly as the main sales page shows them (same people, photos and words), except one sales figure
  * left out of Andrew's quote (an earnings claim on an ads page needs a disclosure the page cannot carry).
  */
+/** `ig`: the owner's own Instagram account; `reel`: their story on @coffeebike.world. Both optional, shown on the Starter Pack page. */
 export const OWNERS = [
-  { name: "Colby", place: "Vancouver, BC", biz: "Cafe Racer Coffee Bike", months: 14, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Racer.png", quote: "I have a corporate 9-to-5 and two boys in soccer, so a brick-and-mortar was never going to work for my life. The Coffee Bike fits perfectly — I run it at my sons' Saturday games and farmers markets on Sundays, then back to the office Monday. The kids think it's the coolest thing in the world." },
-  { name: "Benjamin", place: "Lima, Peru", biz: "Edman Bonhus", months: 28, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Edman.png", quote: "My family moved from Sweden to Peru and I started by roasting my own beans here. The Coffee Bike was how I got those beans to actual customers — direct, mobile, with no lease. It worked so well that I've now opened a permanent retail shop on top of it, and I'm planning more Coffee Bike locations across Lima. It's the most flexible way to grow I've ever seen." },
-  { name: "Andrew", place: "Langford, BC", biz: "Aerobic Geisha", months: 20, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Aerobic-Geisha.png", quote: "I'm a coffee nerd first, business owner second — and the Coffee Bike let me lead with the coffee. Things grew faster than I expected. I just picked up my second bike… The dual-fuel setup keeps up with the volume and the build is genuinely commercial-grade. Worth every penny." },
-  { name: "Jeremy", place: "Swan River, MB", biz: "Swan Valley Coffee Roasters", months: 10, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Swan-river.png", quote: "Swan River is a small town and I wasn't sure how a specialty coffee setup would land here. Turns out my community has been showing up for it in a big way. Farmers markets, community events, the local hockey rink — people are excited about real coffee. The bike gives me a way to bring that to them without needing a downtown storefront we just don't have." },
-  { name: "Shaun", place: "Barrie, ON", biz: "Banana Cafe Bike", months: 24, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Banana.png", quote: "Two bikes in and counting. We got nominated for a local entrepreneurial award this year, and we're catering for clients like Tesla — stuff I genuinely couldn't have imagined when I started. My goal now is to put Banana Cafe Bikes across the entire county. The model is repeatable… and the team behind the bike is responsive every time I need them." },
-  { name: "Tom", place: "Lithia, FL", biz: "Monkeynuts Cafe", months: 16, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Monkeynuts.png", quote: "I'm retired and I wanted something that kept me moving and kept me social… The Coffee Bike checks every box. I take great care of mine and it takes great care of me. Got a steady event circuit going now and the locals know me. Already talking with Vlad about a second one — apparently retirement is busier than I planned." },
-  { name: "Ludmila", place: "Edmonton, AB", biz: "SIP Espresso Bar", months: 12, img: "https://coffeebike.ca/wp-content/uploads/2026/05/SIP.png", quote: "I was already baking cupcakes and pastries on the side of my corporate job, and the Coffee Bike was the missing piece. Now I show up to events with fresh bakes AND mobile espresso, and the combination is unbeatable. I still keep my day job and run this on the side — it's genuinely possible to do both if you're organized. The bike makes it work." },
-  { name: "Anais", place: "Tempe, AZ", biz: "Lucy's Coffee Express", months: 8, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Lucys.png", quote: "This was a complete career change for me and I'm not going to pretend it was easy. There were real challenges getting started — permits, location, building a customer base from zero. What kept me going was Vlad and the Coffee Bike team actually answering when I called. I'm still building my name in Tempe but every week is better than the last. Not giving up." },
-  { name: "Davina", place: "Portland, OR", biz: "Dibina Coffee", months: 15, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Dibina.png", quote: "I already had a coffee cart, and the Coffee Bike became the next chapter — a way to bring my Guam heritage to more people through coffee and snacks you can't find anywhere else in Portland. The mobility is what makes it. I can take my flavors to the events and neighborhoods where they resonate. It's coffee, but it's also home." },
-  { name: "Ken", place: "Vancouver, BC", biz: "Blissful Chai", months: 11, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Blissful-Chai.png", quote: "Mine is technically a Chai Bike — same Coffee Bike build, my menu. I wanted to share traditional chai the way I grew up with it, and the bike gave me a way to do that on my own terms. The build handles everything I need and people are genuinely curious every time I open up. Brewing something from your culture and watching strangers fall in love with it never gets old." },
-  { name: "Chris", place: "Lawndale, CA", biz: "Ampelos Coffee", months: 9, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Ampelos.png", quote: "I went all in — three bikes from day one. We're building Ampelos Coffee as a brand, not a single cart, and the bikes let us scale that vision with consistency. The aesthetic and the detail matter to us, and the build quality holds up to what we're going for. None of this happens without my wife and kids putting in the work alongside me. Family business, family-built." },
+  { name: "Colby", place: "Vancouver, BC", biz: "Cafe Racer Coffee Bike", ig: "caferacercoffeebike", months: 14, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Racer.png", quote: "I have a corporate 9-to-5 and two boys in soccer, so a brick-and-mortar was never going to work for my life. The Coffee Bike fits perfectly — I run it at my sons' Saturday games and farmers markets on Sundays, then back to the office Monday. The kids think it's the coolest thing in the world." },
+  { name: "Benjamin", place: "Lima, Peru", biz: "Edman Bonhus", ig: "edmansbonhus", reel: "https://www.instagram.com/reel/DaTkk87hUtq/", months: 28, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Edman.png", quote: "My family moved from Sweden to Peru and I started by roasting my own beans here. The Coffee Bike was how I got those beans to actual customers — direct, mobile, with no lease. It worked so well that I've now opened a permanent retail shop on top of it, and I'm planning more Coffee Bike locations across Lima. It's the most flexible way to grow I've ever seen." },
+  { name: "Andrew", place: "Langford, BC", biz: "Aerobic Geisha", ig: "aerobicgeisha.coffee", months: 20, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Aerobic-Geisha.png", quote: "I'm a coffee nerd first, business owner second — and the Coffee Bike let me lead with the coffee. Things grew faster than I expected. I just picked up my second bike… The dual-fuel setup keeps up with the volume and the build is genuinely commercial-grade. Worth every penny." },
+  { name: "Jeremy", place: "Swan River, MB", biz: "Swan Valley Coffee Roasters", ig: "swanvalleycoffeeroasters", months: 10, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Swan-river.png", quote: "Swan River is a small town and I wasn't sure how a specialty coffee setup would land here. Turns out my community has been showing up for it in a big way. Farmers markets, community events, the local hockey rink — people are excited about real coffee. The bike gives me a way to bring that to them without needing a downtown storefront we just don't have." },
+  { name: "Shaun", place: "Barrie, ON", biz: "Banana Cafe Bike", ig: "bananacafebike", months: 24, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Banana.png", quote: "Two bikes in and counting. We got nominated for a local entrepreneurial award this year, and we're catering for clients like Tesla — stuff I genuinely couldn't have imagined when I started. My goal now is to put Banana Cafe Bikes across the entire county. The model is repeatable… and the team behind the bike is responsive every time I need them." },
+  { name: "Tom", place: "Lithia, FL", biz: "Monkeynuts Cafe", ig: "monkeynuts.cafe", reel: "https://www.instagram.com/reel/DY8fMtQONZn/", months: 16, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Monkeynuts.png", quote: "I'm retired and I wanted something that kept me moving and kept me social… The Coffee Bike checks every box. I take great care of mine and it takes great care of me. Got a steady event circuit going now and the locals know me. Already talking with Vlad about a second one — apparently retirement is busier than I planned." },
+  { name: "Ludmila", place: "Edmonton, AB", biz: "SIP Espresso Bar", ig: "sip_espressobar_yeg", months: 12, img: "https://coffeebike.ca/wp-content/uploads/2026/05/SIP.png", quote: "I was already baking cupcakes and pastries on the side of my corporate job, and the Coffee Bike was the missing piece. Now I show up to events with fresh bakes AND mobile espresso, and the combination is unbeatable. I still keep my day job and run this on the side — it's genuinely possible to do both if you're organized. The bike makes it work." },
+  { name: "Davina", place: "Portland, OR", biz: "Dibina Coffee", ig: "dibinacoffee", months: 15, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Dibina.png", quote: "I already had a coffee cart, and the Coffee Bike became the next chapter — a way to bring my Guam heritage to more people through coffee and snacks you can't find anywhere else in Portland. The mobility is what makes it. I can take my flavors to the events and neighborhoods where they resonate. It's coffee, but it's also home." },
+  // back on Vlad's word, 8 Dec 2026 ("Add back Jorge"); removed 13 Oct 2026 (a9186e2). His review reel link goes in `reel` when Vlad sends it.
+  { name: "Jorge", place: "Vancouver, BC", biz: "Amor Cafe", ig: "amorcafe.coffeebike", reel: "https://www.instagram.com/reel/DZL1AErPp6Y/", months: 13, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Amor.png", quote: "Vlad and I talked for years before I finally pulled the trigger. I'm a husband, a dad, and now I'm living the coffee entrepreneur dream I'd been circling for so long. The Coffee Bike World community on Discord has been huge for me — owners actually help each other. I post almost daily because I want others to see it's possible. If you're on the fence, just go." },
+  { name: "Chris", place: "Lawndale, CA", biz: "Ampelos Coffee", ig: "ampelos_coffee", months: 9, img: "https://coffeebike.ca/wp-content/uploads/2026/05/Ampelos.png", quote: "I went all in — three bikes from day one. We're building Ampelos Coffee as a brand, not a single cart, and the bikes let us scale that vision with consistency. The aesthetic and the detail matter to us, and the build quality holds up to what we're going for. None of this happens without my wife and kids putting in the work alongside me. Family business, family-built." },
+];
+
+/** The Starter Pack page's owner list: the stories above plus owners shown without a quote (Vlad, 8 Dec 2026: "add Abe
+ *  with Slow Coast coffee"). `note` is our own line, never shown in quote marks; a photo and his own words can replace it. */
+export const PACK_OWNERS = [
+  ...OWNERS,
+  { name: "Abe", place: "Victoria, BC", biz: "Slow Coast Coffee Co.", img: "/buy-a-mobile-coffee-bike/start/owners/abe.jpg", ig: "slowcoast.coffee", reel: "https://www.instagram.com/reel/DZ0Ubq1PSGh/", reelLabel: "Watch our visit with Abe", note: "Abe runs Slow Coast Coffee Co. in Victoria. We stopped by on our ride across Canada." },
 ];
 
 /** What a typical build includes (the base package plus the single-group espresso setup most owners choose). */

@@ -177,23 +177,33 @@ async function postPhone(payload) {
   return j;
 }
 
+// Any way people type a number (Vlad, 8 Dec 2026: never lose a lead over a missing "1" or "+"): spaces, dots, dashes,
+// brackets, "+1", "1", "001" / "011", a trailing extension, full-width digits. Read as digits plus "is it international".
+function phoneParts(phone) {
+  const t = String(phone || '').normalize('NFKC').trim().replace(/\s*(ext\.?|x)\s*\d+$/i, '');
+  let d = t.replace(/\D/g, '');
+  let intl = t.startsWith('+');
+  if (!intl && d.startsWith('011')) { d = d.slice(3); intl = true; } else if (!intl && d.startsWith('00')) { d = d.slice(2); intl = true; }
+  return { d, intl };
+}
+const NANP = /^[2-9]\d{2}[2-9]\d{6}$/;
+
 function e164(phone) {
-  const d = String(phone || '').replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) return d.length >= 8 ? d : '';
-  if (d.length === 10) return `+1${d}`;
+  const { d, intl } = phoneParts(phone);
+  if (d.length === 10 && !intl) return `+1${d}`;
   if (d.length === 11 && d.startsWith('1')) return `+${d}`;
+  if (intl && !d.startsWith('1') && d.length >= 7 && d.length <= 15) return `+${d}`;
   return '';
 }
 
 // A number typed as a US or Canadian one (no country code, or +1) must be one: Brandon (20 Oct 2026) typed
 // 646 328 42773, it passed as a foreign number, and every text to him failed. The OS refuses the same numbers.
 function phoneProblem(phone) {
-  const t = String(phone || '').trim();
-  const d = t.replace(/\D/g, '');
-  if (d.length < 7 || !/^[+()\d\s.-]+$/.test(t)) return 'Please enter a mobile number we can reach you on.';
-  if (t.startsWith('+') && !t.startsWith('+1')) return '';
-  const ten = d.length === 11 && d.startsWith('1') ? d.slice(1) : d.length === 10 ? d : null;
-  if (ten && /^[2-9]\d{2}[2-9]\d{6}$/.test(ten)) return '';
+  const { d, intl } = phoneParts(phone);
+  if (d.length < 7) return 'Please enter a mobile number we can reach you on.';
+  if (intl && !d.startsWith('1')) return d.length <= 15 ? '' : 'Please check your number: it has too many digits.';
+  const ten = d.length === 11 && d.startsWith('1') ? d.slice(1) : d.length === 10 && !intl ? d : null;
+  if (ten && NANP.test(ten)) return '';
   return 'Please check your number: US and Canadian mobiles have 10 digits. Outside the US and Canada, start with + and your country code.';
 }
 
@@ -362,7 +372,7 @@ export function QuoteProvider({ market, intent, extra, children }) {
     const body = {
       name: contact.name.trim(),
       email: contact.email.trim(),
-      phone: contact.phone.trim(),
+      phone: e164(contact.phone) || contact.phone.trim(),
       location: contact.location.trim(),
       market,
       use: answers.use,
@@ -1506,4 +1516,165 @@ export function QuestionTiles({ where = 'hero', intro = true }) {
       <p className="mt-2 text-[13px] text-zinc-600">About a minute. No payment, no obligation. Email, SMS and WhatsApp messages are sent right away, and our team member will be in touch within 1 business day or sooner.</p>
     </div>
   );
+}
+
+/**
+ * The Meta landing page /start/plan (Vlad, 7 Dec 2026, after Astra's second review): the page asks for the Coffee Bike
+ * Starter Pack, an introduction and NOT a total. Three fields and one question; the texted code stays. It posts as the
+ * one-screen form does (form "simple": the OS asks nothing more of it); the chosen next step, the build picked on the
+ * page and what the visitor did there travel in `build` through the provider's `extra`.
+ */
+export const PLAN_NEXT = [
+  { v: 'call', t: 'A short call about the build' },
+  { v: 'reply', t: 'I will reply with a question' },
+  { v: 'review', t: 'I will review the pack first' },
+];
+
+export const PLAN_WHY = [
+  { v: 'dream', t: 'Something I have planned or dreamt about starting for quite some time' },
+  { v: 'owner', t: 'I am already an entrepreneur and business owner, and I am looking to expand' },
+  { v: 'curious', t: 'I was just scrolling and noticed something unique. I would like a little extra info' },
+];
+export const PLAN_FIT = [
+  { v: 'yes', t: 'Yes, I can plan around that' },
+  { v: 'financing', t: 'Only if financing is approved' },
+  { v: 'unsure', t: 'Not sure yet' },
+];
+export const PLAN_BUDGET = { us: 'An average build with shipping comes to about US$19,000', ca: 'An average build, including sales tax and shipping, comes to about CA$27,000' };
+
+/** A question with full-width answers, one under another (the long answers do not fit side by side on a phone). */
+function Stack({ name, options, value, onPick }) {
+  return (
+    <div className="mt-2 grid gap-2" role="radiogroup" aria-label={name}>
+      {options.map((o) => {
+        const on = value === o.v;
+        return (
+          <button key={o.v} type="button" role="radio" aria-checked={on} onClick={() => onPick(o.v)} className={`flex min-h-[46px] items-center gap-2.5 rounded-[10px] border-2 px-3 py-2 text-left text-[14px] font-bold leading-snug ${on ? 'border-zinc-950 bg-zinc-950 text-white' : 'border-zinc-300 bg-white text-zinc-900'}`}>
+            <span className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 ${on ? 'border-white' : 'border-zinc-400'}`}>{on ? <span className="h-2.5 w-2.5 rounded-full bg-white" /> : null}</span>
+            {o.t}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
+  const q = useQuote();
+  const M = MARKETS[q.market];
+  const [tried, setTried] = useState(false);
+  const [blurred, setBlurred] = useState({});
+  const startedRef = useRef(false);
+  const touch = (what) => {
+    q.begin();
+    if (startedRef.current) return;
+    startedRef.current = true;
+    track('plan_form_start', { first: what, market: q.market, intent: q.intent });
+  };
+  const errs = {
+    name: q.contact.name.trim().length < 2 ? 'Please enter your first name.' : '',
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(q.contact.email.trim()) ? '' : 'Please enter a valid email.',
+    phone: phoneProblem(q.contact.phone),
+  };
+  const asked = !!next && !!more.why && !!more.fit;
+  const ok = !errs.name && !errs.email && !errs.phone && asked;
+  const show = (k) => (tried || blurred[k]) && errs[k];
+  const set = (k) => (e) => {
+    touch(k);
+    q.setTypedIn('simple');
+    q.setContact((c) => ({ ...c, [k]: e.target.value }));
+  };
+  const blur = (k) => () => setBlurred((b) => ({ ...b, [k]: true }));
+  const suggestion = emailFix(q.contact.email);
+  const onSubmit = (e) => {
+    e.preventDefault();
+    setTried(true);
+    if (q.status === 'sending') return;
+    if (!ok) {
+      track('plan_form_incomplete', { missing: !more.why ? 'why' : !more.fit ? 'fit' : !next ? 'next' : errs.name ? 'name' : errs.email ? 'email' : 'phone', market: q.market, intent: q.intent });
+      return;
+    }
+    q.submit('simple');
+  };
+  return (
+    <form ref={innerRef} noValidate onSubmit={onSubmit} className="rounded-2xl bg-white p-4 text-left text-zinc-950 sm:p-5" aria-label="Get the Coffee Bike Starter Pack" data-contact="">
+      <p className="text-[15px] font-bold leading-snug">Where should we send your pack?</p>
+      <div className="mt-3 grid gap-3.5 sm:grid-cols-2">
+        <Field label="First name" error={show('name')} data-field="name">
+          <input className={input} value={q.contact.name} onChange={set('name')} onBlur={blur('name')} autoComplete="given-name" placeholder="Your first name" />
+        </Field>
+        <Field label="Email" hint="Your pack goes here." error={show('email')} data-field="email">
+          <input className={input} type="email" inputMode="email" value={q.contact.email} onChange={set('email')} onBlur={blur('email')} autoComplete="email" placeholder="you@example.com" />
+          {suggestion ? (
+            <button type="button" onClick={() => q.setContact((c) => ({ ...c, email: suggestion }))} className="mt-1 text-sm font-semibold text-zinc-700 underline underline-offset-2">
+              Did you mean {suggestion}?
+            </button>
+          ) : null}
+        </Field>
+        <Field label="Mobile number" hint="Any format works. We text a 4-digit code to confirm it." error={show('phone')} data-field="phone">
+          <input className={input} type="tel" inputMode="tel" value={q.contact.phone} onChange={set('phone')} onBlur={blur('phone')} autoComplete="tel" placeholder={M.phonePlaceholder} />
+        </Field>
+      </div>
+      {/* people never see this field; bots fill it */}
+      <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label>
+          Leave this empty
+          <input name="cbw_check" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" value={q.contact.hp} onChange={(e) => q.setContact((c) => ({ ...c, hp: e.target.value }))} />
+        </label>
+      </div>
+      <p className="mt-5 text-[15px] font-bold leading-snug">What is the Coffee Bike for you?</p>
+      <Stack name="What is the Coffee Bike for you?" options={PLAN_WHY} value={more.why} onPick={(v) => { touch('why'); onMore?.((m) => ({ ...m, why: v })); }} />
+      <p className="mt-5 text-[15px] font-bold leading-snug">{PLAN_BUDGET[q.market]}. Does that fit your budget?</p>
+      <Stack name="Does the average build fit your budget?" options={PLAN_FIT} value={more.fit} onPick={(v) => { touch('fit'); onMore?.((m) => ({ ...m, fit: v })); }} />
+      <p className="mt-5 text-[15px] font-bold leading-snug">After you receive the pack, which next step would you like?</p>
+      <Stack name="After you receive the pack, which next step would you like?" options={PLAN_NEXT} value={next} onPick={(v) => { touch('next'); onNext(v); }} />
+      {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{!asked && !errs.name && !errs.email && !errs.phone ? 'Please answer the three questions above.' : 'Please check your name, email and mobile number, then send again.'}</p> : null}
+      {q.status === 'error' && q.lastForm === 'simple' ? <div className="mt-3"><SendError /></div> : null}
+      <div className="mt-4 grid gap-2.5">
+        <SendButton label="Send my Starter Pack" />
+        <Consent />
+      </div>
+    </form>
+  );
+}
+
+function PlanThanks({ next }) {
+  const q = useQuote();
+  const r = q.result || {};
+  const headRef = useRef(null);
+  const fallback = useMemo(() => {
+    const p = new URLSearchParams();
+    if (r.first) p.set('first_name', r.first);
+    if (r.email) p.set('email', r.email);
+    if (r.phone) p.set('phone', r.phone);
+    return `${CALL_URL}?${p.toString()}`;
+  }, [r.first, r.email, r.phone]);
+  useEffect(() => {
+    headRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  }, []);
+  return (
+    <div className="scroll-mt-20 rounded-2xl bg-white p-4 text-left text-zinc-950 sm:p-6" role="status" ref={headRef}>
+      <div className="flex h-12 w-12 items-center justify-center rounded-full text-white" style={{ backgroundColor: RED }}>
+        <Check className="h-7 w-7" strokeWidth={3} />
+      </div>
+      <h3 className="mt-4 text-2xl font-extrabold leading-tight" style={{ fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' }}>
+        Thanks for your interest{r.first ? `, ${r.first}` : ''}.
+      </h3>
+      <p className="mt-2 text-[16px] leading-relaxed text-zinc-700">Your Starter Pack was emailed to you{r.email ? ` at ${r.email}` : ''}. Please check your spam folder: it comes from <strong>coffeebike@vladvik.com</strong>. You will also receive a text and a WhatsApp message.</p>
+      {next === 'call' || q.booking ? (
+        <div className="mt-5 rounded-xl border-2 border-zinc-900 p-4">
+          {q.booking ? null : <p className="flex items-center gap-2 font-extrabold"><Calendar className="h-5 w-5 flex-none" aria-hidden /> You asked for a short call about the build. Choose a time that suits you.</p>}
+          <div className={q.booking ? '' : 'mt-3'}><TimePicker leadId={r.id} calendar="discovery" fallbackUrl={fallback} market={q.market} intent={q.intent} booked={q.booking} onBooked={q.setBooking} /></div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** The plan page's form, the texted code and the thank-you (the pack first, the call only if wanted). */
+export function PlanFlow({ next, onNext, more, onMore, innerRef }) {
+  const q = useQuote();
+  if (q.status === 'done') return <PlanThanks next={next} />;
+  if (q.status === 'code') return <div className="rounded-2xl bg-white p-4 text-zinc-950 sm:p-6"><PhoneCode where="plan" /></div>;
+  return <PlanForm next={next} onNext={onNext} more={more} onMore={onMore} innerRef={innerRef} />;
 }

@@ -23,6 +23,8 @@ type Props = {
   sizes?: string;
   /** Called once, when YouTube first reports that the video is playing */
   onPlay?: () => void;
+  /** Called at 25, 50, 75 and 95% watched (only pages that pass it get the extra reports; others behave as before) */
+  onProgress?: (percent: number) => void;
 };
 
 type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
@@ -35,7 +37,11 @@ type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
  * thumbnail holds the space, so nothing shifts. Place it inside a `position: relative` box with a fixed aspect ratio
  * (e.g. `aspect-video`).
  */
-export default function LiteYouTube({ videoId, title, trackingName, caption, playlistId, eager = false, sizes = '(min-width: 1072px) 1024px, calc(100vw - 32px)', onPlay }: Props) {
+export default function LiteYouTube({ videoId, title, trackingName, caption, playlistId, eager = false, sizes = '(min-width: 1072px) 1024px, calc(100vw - 32px)', onPlay, onProgress }: Props) {
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+  const marks = useRef<Record<string, number>>({});
+  const length = useRef(0);
   const onPlayRef = useRef(onPlay);
   onPlayRef.current = onPlay;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -84,6 +90,25 @@ export default function LiteYouTube({ videoId, title, trackingName, caption, pla
         }
       }
       const msg = data as { event?: string; info?: unknown };
+      // how far they watched, for pages that ask (YouTube sends the position with its state reports)
+      if (onProgressRef.current && msg.event === 'infoDelivery') {
+        const info = msg.info as { currentTime?: number; duration?: number } | null;
+        if (info?.duration) length.current = info.duration;
+        if (info?.currentTime && length.current) {
+          const pct = (info.currentTime / length.current) * 100;
+          for (const m of [25, 50, 75, 95]) {
+            if (pct >= m && (marks.current[videoId] || 0) < m) {
+              marks.current[videoId] = m;
+              try {
+                (window as GtagWindow).gtag?.('event', 'video_progress', { video_id: videoId, video_name: trackingName ?? videoId, video_percent: m });
+                onProgressRef.current?.(m);
+              } catch {
+                /* analytics must never get in the way of playback */
+              }
+            }
+          }
+        }
+      }
       const state = msg.event === 'onStateChange' ? msg.info : msg.event === 'infoDelivery' ? (msg.info as { playerState?: number } | null)?.playerState : undefined;
       if (state !== 1 || reported.current === videoId) return;
       reported.current = videoId;
