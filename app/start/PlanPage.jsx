@@ -674,6 +674,15 @@ export function PackPage({ market = 'us' }) {
   const [serve, setServe] = useState('espresso');
   const [fin, setFin] = useState(false);
   useEffect(() => {
+    // GoHighLevel's Email #1 and welcome text link here as .../start/pack?c={{contact.country}} (8 Dec 2026): one fixed
+    // link that is never empty; a Canadian contact (CA or Canada) goes on to the Canadian pack, everyone else stays here
+    const sp = new URLSearchParams(window.location.search);
+    if (market === 'us' && /^(ca|can|canada)$/i.test((sp.get('c') || '').trim())) {
+      sp.delete('c');
+      const rest = sp.toString();
+      window.location.replace(`/buy-a-mobile-coffee-bike/start/ca/pack${rest ? `?${rest}` : ''}`);
+      return;
+    }
     const v = new URLSearchParams(window.location.search).get('pick');
     setFin(new URLSearchParams(window.location.search).get('fin') === '1');
     if (SERVE.some((x) => x.v === v && !x.ask)) setServe(v);
