@@ -1027,6 +1027,24 @@ export function QuoteFullForm() {
 }
 
 /** After sending: the typical build for their market, the next step that fits where they are, and a call to book. */
+/**
+ * "Your Starter Pack is ready" on the thank-you (Vlad, 8 Dec 2026: the pack is the one place with everything). On the
+ * /start pages only: the Buy page and the US page keep their thank-you as it is until their next change (15 Dec).
+ */
+const packHere = (q) => q.intent !== 'buy-page';
+function PackReady({ q }) {
+  const href = `/buy-a-mobile-coffee-bike/start/${q.market === 'ca' ? 'ca/' : ''}pack${q.answers?.fit === 'finance' ? '?fin=1' : ''}`;
+  return (
+    <div className="mt-4 rounded-xl border-2 border-zinc-900 p-4">
+      <p className="font-extrabold text-zinc-950">Your Starter Pack is ready</p>
+      <p className="mt-1 text-sm text-zinc-700">Builds and prices, what is included, financing and owner stories, in one place. The same link is in your email.</p>
+      <a href={href} target="_blank" rel="noopener" onClick={() => track('cta_click', { where: 'thanks_pack', market: q.market, intent: q.intent })} className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-center font-extrabold text-white" style={{ backgroundColor: RED }}>
+        Open my Starter Pack <ArrowRight className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
 function Thanks() {
   const q = useQuote();
   const M = MARKETS[q.market];
@@ -1058,7 +1076,7 @@ function Thanks() {
         Thank you{r.first ? `, ${r.first}` : ''}. {q.booking ? 'Your call is booked.' : q.wantsCall ? 'Now pick your time.' : 'Your request is in.'}
       </h3>
       <p className="bf-offer mt-3 rounded-lg bg-red-50 px-3 py-2 text-[14px] font-bold leading-snug text-zinc-900">{BF[q.market].line} <span className="font-semibold text-zinc-700">{BF[q.market].terms} {BF_DEPOSIT}</span></p>
-      <p className="mt-2 text-[16px] leading-relaxed text-zinc-700">{q.booking ? 'We’ll come to the call with your price and build options ready.' : q.wantsCall ? 'Your answers are in. Choose a time below and we’ll come to the call with your price and build options.' : 'Your builder link with every option and its price, the full specs PDF and the financing link are on their way by email, SMS and WhatsApp. Our team member will be in touch within 1 business day or sooner.'}</p>
+      <p className="mt-2 text-[16px] leading-relaxed text-zinc-700">{q.booking ? 'We’ll come to the call with your price and build options ready.' : q.wantsCall ? 'Your answers are in. Choose a time below and we’ll come to the call with your price and build options.' : (packHere(q) ? 'Your Starter Pack, the full specs PDF and the financing link are on their way by email, SMS and WhatsApp. Our team member will be in touch within 1 business day or sooner.' : 'Your builder link with every option and its price, the full specs PDF and the financing link are on their way by email, SMS and WhatsApp. Our team member will be in touch within 1 business day or sooner.')}</p>
 
       {/* the call comes first: 8 of 9 buyers planned their build on one (Vlad, 7 Oct 2026). Once booked, the booking and
           the walkthrough stand on their own, full width, so the video starts as high on a phone as it can (13 Oct 2026) */}
@@ -1087,6 +1105,7 @@ function Thanks() {
         </div>
       )}
 
+      {packHere(q) ? <PackReady q={q} /> : (
       <div className="mt-4 rounded-xl bg-zinc-100 p-4">
         <p className="text-sm font-bold uppercase tracking-wider text-zinc-500">Your starting point</p>
         <p className="mt-1 text-[15px] leading-relaxed text-zinc-900"><strong>{M.thanksPrice}</strong> {M.thanksNote}</p>
@@ -1097,6 +1116,7 @@ function Thanks() {
           ))}
         </ul>
       </div>
+      )}
 
       {next ? (
         <a href={next.href} target={next.href.startsWith('#') ? undefined : '_blank'} rel="noopener" onClick={() => { track('cta_click', { where: next.where, market: q.market, intent: q.intent }); if (next.close) q.setOpen(false); }} className="mt-4 block rounded-xl border-2 border-zinc-900 p-4 hover:bg-zinc-50">
@@ -1413,6 +1433,7 @@ function SimpleThanks({ where }) {
         </div>
       )}
 
+      {packHere(q) ? <PackReady q={q} /> : null}
       <div className="mt-5 grid gap-2.5">
         <a href={SPEC_SHEET} target="_blank" rel="noopener" onClick={() => track('spec_sheet', { where: 'thanks', market: q.market, intent: q.intent })} className="flex items-center gap-3 rounded-xl border-2 border-zinc-200 px-4 py-3.5 font-bold text-zinc-900 hover:border-zinc-400">
           <FileText className="h-5 w-5 flex-none" /> Specs and health inquiry package (PDF)
