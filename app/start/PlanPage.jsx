@@ -14,7 +14,7 @@ import { Check, ChevronDown, FileText, MessageCircle, PlayCircle } from 'lucide-
 import LiteYouTube from '../../components/LiteYouTube';
 import SetupSeries from '../../components/SetupSeries';
 import { FINANCING } from '../../components/FinancingBanner';
-import { ADDRESS, CALL_URL, EQUINOX_URL, FINANCING_URL, FEATURES, INCLUDED, INTENTS, LOGO, MARKETS, OWNERS, PACK_OWNERS, PHOTOS, SPECS, SPEC_SHEET, TRUST, WALKTHROUGH_ID, whatsappLink } from './content';
+import { ADDRESS, CALL_API, CALL_URL, EQUINOX_URL, FINANCING_URL, FEATURES, INCLUDED, INTENTS, LOGO, MARKETS, OWNERS, PACK_OWNERS, PHOTOS, SPECS, SPEC_SHEET, TRUST, WALKTHROUGH_ID, whatsappLink } from './content';
 import { ADDONS, BASES, BASE_PRICE, PANTONE, SERVE, SETUPS, START_PICK, SUPPORT, SUPPORT_INCLUDED, money, priceIn, sumBuild } from './catalogue';
 import { PLAN_BUDGET, PLAN_FIT, PLAN_NEXT, PLAN_WHY, PlanFlow, QuoteProvider, RED, useQuote } from './quote';
 
@@ -22,8 +22,29 @@ const WhatsApp = ({ className }) => <svg viewBox="0 0 24 24" fill="currentColor"
 const DISPLAY = { fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' };
 const BALANCE = { textWrap: 'balance' };
 const BUY_PAGE = '/buy-a-mobile-coffee-bike';
+// What one visitor does on the Starter Pack page, sent to the OS as a running summary (Vlad, 9 Dec 2026: "are we able
+// to track what they did at the starter pack"): seconds on screen, how far they read, what they opened and pressed,
+// how much of the walkthrough they watched. `k` (GoHighLevel contact) or `l` (OS lead) in the link says who it is;
+// without either the visit is kept without a name. Off everywhere but the pack page.
+const visit = { on: false, id: '', k: '', l: '', market: 'us', seconds: 0, scroll: 0, video: 0, opened: [], clicks: [], pick: '', sent: '' };
+const visitWord = (v) => String(v || '').replace(/[^\w .,:@&'()+/-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 48);
+const visitAdd = (list, v, max) => {
+  const w = visitWord(v);
+  if (visit.on && w && !list.includes(w) && list.length < max) list.push(w);
+};
+function sendVisit() {
+  if (!visit.on || visit.seconds < 3) return;
+  const body = JSON.stringify({ visitId: visit.id, ...(visit.k ? { k: visit.k } : {}), ...(visit.l ? { l: visit.l } : {}), market: visit.market, seconds: Math.min(visit.seconds, 14400), scroll: visit.scroll, ...(visit.video ? { video: visit.video } : {}), opened: visit.opened, clicks: visit.clicks, ...(visit.pick ? { pick: visit.pick } : {}) });
+  if (body === visit.sent) return;
+  visit.sent = body;
+  try {
+    fetch(`${CALL_API}/pack-visit`, { method: 'POST', headers: { 'content-type': 'application/json' }, body, keepalive: true }).catch(() => {});
+  } catch {}
+}
+
 const track = (name, params) => {
   try {
+    if (name === 'plan_pack_open') visitAdd(visit.opened, params?.item, 16);
     window.gtag?.('event', name, params);
   } catch {}
 };
@@ -289,7 +310,7 @@ function Pack({ market, build, fin = false }) {
       </Fold>
       <Fold title="2. The full walkthrough" note="6 minutes" onOpen={open('walkthrough')}>
         <div className="relative aspect-video overflow-hidden rounded-xl bg-zinc-900">
-          <LiteYouTube videoId={WALKTHROUGH_ID} title="Coffee Bike full walkthrough" trackingName="coffee_bike_walkthrough_plan_pack" caption="Full walkthrough · 6 minutes" />
+          <LiteYouTube videoId={WALKTHROUGH_ID} title="Coffee Bike full walkthrough" trackingName="coffee_bike_walkthrough_plan_pack" caption="Full walkthrough · 6 minutes" onPlay={() => visitAdd(visit.clicks, 'Played the walkthrough', 24)} onProgress={(m) => { if (visit.on) visit.video = Math.max(visit.video, m); }} />
         </div>
       </Fold>
       <Fold title="3. The owner setup series" note="9 short videos" onOpen={open('setup_series')}>
@@ -687,7 +708,54 @@ export function PackPage({ market = 'us' }) {
     setFin(new URLSearchParams(window.location.search).get('fin') === '1');
     if (SERVE.some((x) => x.v === v && !x.ask)) setServe(v);
     track('plan_pack_view', { market, pick: v || 'none' });
+
+    // the visit summary for the OS (see `visit` above)
+    const k = sp.get('k') || '';
+    const l = sp.get('l') || '';
+    const uuid = () => (window.crypto?.randomUUID ? window.crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
+    Object.assign(visit, { on: true, id: uuid(), k: /^[A-Za-z0-9]{10,40}$/.test(k) ? k : '', l: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(l) ? l : '', market, seconds: 0, scroll: 0, video: 0, opened: [], clicks: [], pick: '', sent: '' });
+    const tick = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      visit.seconds += 1;
+      if (visit.seconds % 30 === 0) sendVisit();
+    }, 1000);
+    const onScroll = () => {
+      const h = document.documentElement.scrollHeight;
+      if (h > 0) visit.scroll = Math.max(visit.scroll, Math.min(100, Math.round(((window.scrollY + window.innerHeight) / h) * 100)));
+    };
+    const onClick = (e) => {
+      const a = e.target?.closest?.('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      const text = (a.getAttribute('aria-label') || a.innerText || '').trim();
+      let host = '';
+      try { host = new URL(href, window.location.href).hostname.replace(/^www[.]/, ''); } catch {}
+      const label = /bookings/.test(href) ? 'Book a call' : /[.]pdf/i.test(href) ? 'Specs PDF' : /ifinance|equinox/i.test(href) ? 'Financing application' : /configurator/.test(href) ? 'Builder' : /instagram[.]com/.test(href) ? `Instagram ${text}` : text || host;
+      visitAdd(visit.clicks, label, 24);
+      sendVisit();
+    };
+    const onLeave = () => {
+      if (document.visibilityState === 'hidden') sendVisit();
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('visibilitychange', onLeave);
+    window.addEventListener('pagehide', sendVisit);
+    return () => {
+      sendVisit();
+      visit.on = false;
+      clearInterval(tick);
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('visibilitychange', onLeave);
+      window.removeEventListener('pagehide', sendVisit);
+    };
   }, [market]);
+  // the build they looked at last
+  useEffect(() => {
+    if (visit.on) visit.pick = serve;
+  }, [serve]);
   const chosen = SERVE.find((x) => x.v === serve) || SERVE[0];
   const build = useMemo(() => sumBuild(market, { ...START_PICK, serve, base: chosen.base || START_PICK.base, setup: chosen.setup || START_PICK.setup }), [market, serve, chosen]);
   return (
