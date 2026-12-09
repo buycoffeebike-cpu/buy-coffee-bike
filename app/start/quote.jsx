@@ -1599,9 +1599,11 @@ function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
     name: q.contact.name.trim().length < 2 ? 'Please enter your first name.' : '',
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(q.contact.email.trim()) ? '' : 'Please enter a valid email.',
     phone: phoneProblem(q.contact.phone),
+    // Vlad, 9 Dec 2026: "we are missing location section. I want to know their location"
+    location: q.contact.location.trim().length < 2 ? 'Tell us the city where you want to run it.' : '',
   };
   const asked = !!next && !!more.why && !!more.fit;
-  const ok = !errs.name && !errs.email && !errs.phone && asked;
+  const ok = !errs.name && !errs.email && !errs.phone && !errs.location && asked;
   const show = (k) => (tried || blurred[k]) && errs[k];
   const set = (k) => (e) => {
     touch(k);
@@ -1615,7 +1617,7 @@ function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
     setTried(true);
     if (q.status === 'sending') return;
     if (!ok) {
-      track('plan_form_incomplete', { missing: !more.why ? 'why' : !more.fit ? 'fit' : !next ? 'next' : errs.name ? 'name' : errs.email ? 'email' : 'phone', market: q.market, intent: q.intent });
+      track('plan_form_incomplete', { missing: !more.why ? 'why' : !more.fit ? 'fit' : !next ? 'next' : errs.name ? 'name' : errs.email ? 'email' : errs.phone ? 'phone' : 'location', market: q.market, intent: q.intent });
       return;
     }
     q.submit('simple');
@@ -1638,6 +1640,9 @@ function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
         <Field label="Mobile number" hint="Any format works. We text a 4-digit code to confirm it." error={show('phone')} data-field="phone">
           <input className={input} type="tel" inputMode="tel" value={q.contact.phone} onChange={set('phone')} onBlur={blur('phone')} autoComplete="tel" placeholder={M.phonePlaceholder} />
         </Field>
+        <Field label="City and province or state" hint="Where you plan to run it." error={show('location')} data-field="location">
+          <input className={input} value={q.contact.location} onChange={set('location')} onBlur={blur('location')} autoComplete="address-level2" placeholder={M.cityPlaceholder} />
+        </Field>
       </div>
       {/* people never see this field; bots fill it */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -1652,7 +1657,7 @@ function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
       <Stack name="Does the average build fit your budget?" options={PLAN_FIT} value={more.fit} onPick={(v) => { touch('fit'); onMore?.((m) => ({ ...m, fit: v })); }} />
       <p className="mt-5 text-[15px] font-bold leading-snug">After you receive the pack, which next step would you like?</p>
       <Stack name="After you receive the pack, which next step would you like?" options={PLAN_NEXT} value={next} onPick={(v) => { touch('next'); onNext(v); }} />
-      {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{!asked && !errs.name && !errs.email && !errs.phone ? 'Please answer the three questions above.' : 'Please check your name, email and mobile number, then send again.'}</p> : null}
+      {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{!asked && !errs.name && !errs.email && !errs.phone && !errs.location ? 'Please answer the three questions above.' : 'Please check your name, email, mobile number and city, then send again.'}</p> : null}
       {q.status === 'error' && q.lastForm === 'simple' ? <div className="mt-3"><SendError /></div> : null}
       <div className="mt-4 grid gap-2.5">
         <SendButton label="Send my Starter Pack" />
