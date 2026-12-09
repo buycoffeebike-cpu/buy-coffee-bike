@@ -79,7 +79,12 @@ export function Walkthrough({ leadId, market, intent, where = 'after_booking', e
   );
 }
 
-export default function TimePicker({ leadId, calendar = 'discovery', fallbackUrl, market, intent, booked: shared, onBooked, walkthrough }) {
+/**
+ * `pack` (the Starter Pack page, 9 Dec 2026): the visitor filled no form there, the link they opened names them, by the
+ * CRM contact (`pack.contactId`) or the OS lead (`leadId`). The booking then goes on that contact, same picker.
+ */
+export default function TimePicker({ leadId, pack, calendar = 'discovery', fallbackUrl, market, intent, booked: shared, onBooked, walkthrough }) {
+  const known = UUID.test(String(leadId || '')) || /^[A-Za-z0-9]{10,40}$/.test(String(pack?.contactId || ''));
   const tz = useMemo(zone, []);
   const [state, setState] = useState(shared ? 'booked' : 'loading'); // loading | ready | booking | booked | failed
   const [days, setDays] = useState([]);
@@ -110,16 +115,16 @@ export default function TimePicker({ leadId, calendar = 'discovery', fallbackUrl
       return;
     }
     // a request the OS did not keep (a repeat, a bot) has no id to book against: the calendar link does the job
-    if (!UUID.test(String(leadId || ''))) setState('failed');
+    if (!known) setState('failed');
     else load();
-  }, [leadId, load, shared]);
+  }, [known, load, shared]);
 
   const book = async () => {
     if (!pick) return;
     setState('booking');
     setNote('');
     try {
-      const res = await fetch(`${CALL_API}/call-booking`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ leadId, slot: pick, tz, calendar }) });
+      const res = await fetch(`${CALL_API}/call-booking`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pack ? { from: 'pack', ...(pack.contactId ? { contactId: pack.contactId } : {}), ...(UUID.test(String(leadId || '')) ? { leadId } : {}), slot: pick, tz, calendar } : { leadId, slot: pick, tz, calendar }) });
       const j = await res.json().catch(() => null);
       if (res.ok && j?.ok && j.data?.booked) {
         setBooked(j.data);
@@ -154,7 +159,7 @@ export default function TimePicker({ leadId, calendar = 'discovery', fallbackUrl
             <p className="mt-1.5 text-sm leading-relaxed text-zinc-700">The Zoom link and a confirmation are on their way by email and text. Need another time? Use the link in that email.</p>
           </div>
         </div>
-        <Walkthrough leadId={leadId} market={market} intent={intent} {...(walkthrough || {})} />
+        {walkthrough === false ? null : <Walkthrough leadId={leadId} market={market} intent={intent} {...(walkthrough || {})} />}
       </div>
     );
   }
@@ -162,7 +167,7 @@ export default function TimePicker({ leadId, calendar = 'discovery', fallbackUrl
   if (state === 'failed') {
     return (
       <div className="rounded-xl bg-zinc-100 p-4">
-        <p className="text-sm text-zinc-700">The open times didn’t load here. Pick one in our calendar instead: your details are already filled in.</p>
+        <p className="text-sm text-zinc-700">The open times didn’t load here. Pick one in our calendar instead{pack ? '.' : ': your details are already filled in.'}</p>
         <a href={fallbackUrl} target="_blank" rel="noopener" onClick={() => track('cta_click', { where: 'thanks_call_fallback', market, intent })} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 font-extrabold text-white" style={{ backgroundColor: RED }}>
           Open the calendar <ArrowRight className="h-5 w-5" />
         </a>

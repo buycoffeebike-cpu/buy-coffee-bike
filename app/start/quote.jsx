@@ -1033,7 +1033,10 @@ export function QuoteFullForm() {
  */
 const packHere = (q) => q.intent !== 'buy-page';
 function PackReady({ q }) {
-  const href = `/buy-a-mobile-coffee-bike/start/${q.market === 'ca' ? 'ca/' : ''}pack${q.answers?.fit === 'finance' ? '?fin=1' : ''}`;
+  // `l` names the lead, so the pack page can book a call on it and its visit lands on the right contact
+  const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(q.result?.id || '')) ? q.result.id : '';
+  const qs = [q.answers?.fit === 'finance' ? 'fin=1' : '', id ? `l=${id}` : ''].filter(Boolean).join('&');
+  const href = `/buy-a-mobile-coffee-bike/start/${q.market === 'ca' ? 'ca/' : ''}pack${qs ? `?${qs}` : ''}`;
   return (
     <div className="mt-4 rounded-xl border-2 border-zinc-900 p-4">
       <p className="font-extrabold text-zinc-950">Your Starter Pack is ready</p>
