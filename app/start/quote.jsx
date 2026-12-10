@@ -349,7 +349,8 @@ export function QuoteProvider({ market, intent, extra, children }) {
         window.gtag?.('event', 'conversion', { send_to: ADS_CONVERSION, value: phoneCheck === 'skipped' ? 25 : 100, currency: 'CAD', transaction_id: j.data?.id });
         window.gtag?.('event', 'generate_lead', { form: 'quote_flow', form_variant: form, market, intent, use: answers.use, timeline: answers.timeline, stage: answers.stage, fit: answers.fit, next_step: wantsCall ? 'call' : 'quote', phone_check: phoneCheck });
         // the event every Coffee Bike Sales ad set optimises for; the OS sends the server copy with the same id
-        if (phoneCheck !== 'skipped') window.fbq?.('track', 'SubmitApplication', { content_name: 'Coffee Bike quote', content_category: market, form_variant: form, next_step: wantsCall ? 'call' : 'quote' }, { eventID: eventId });
+        // plan page: "not sure yet" how they would pay = no Meta event (Vlad, 10 Dec 2026); the OS withholds its copy too
+        if (phoneCheck !== 'skipped' && !(intent === 'plan' && /how they would pay: Not sure/i.test(body.build || ''))) window.fbq?.('track', 'SubmitApplication', { content_name: 'Coffee Bike quote', content_category: market, form_variant: form, next_step: wantsCall ? 'call' : 'quote' }, { eventID: eventId });
         // ChatGPT ads (21 Nov 2026): OpenAI's pixel exists only for a ChatGPT ad visitor (layout.tsx); the event is the
         // Ads Manager conversion "Coffee Bike lead" (lead_created), fired like the others once the texted code is back
         window.oaiq?.('measure', 'lead_created', { type: 'customer_action' }, { event_id: eventId });
@@ -1559,9 +1560,12 @@ export const PLAN_WHY = [
   { v: 'owner', t: 'I am already an entrepreneur and business owner, and I am looking to expand' },
   { v: 'curious', t: 'I was just scrolling and noticed something unique. I would like a little extra info' },
 ];
+// Vlad, 10 Dec 2026: the question is how they would pay, so Meta can learn from the people with savings or good
+// credit. "Not sure yet" is a lead like any other; only the Meta event is withheld (here and in the OS, which matches
+// these words: no full stop inside an answer, and the financing answer starts "With financing").
 export const PLAN_FIT = [
-  { v: 'yes', t: 'Yes, I can plan around that' },
-  { v: 'financing', t: 'Only if financing is approved' },
+  { v: 'savings', t: 'With savings I have set aside' },
+  { v: 'financing', t: 'With financing, and my credit is in good shape' },
   { v: 'unsure', t: 'Not sure yet' },
 ];
 export const PLAN_BUDGET = { us: 'An average build with shipping comes to about US$19,000', ca: 'An average build, including sales tax and shipping, comes to about CA$27,000' };
@@ -1653,8 +1657,8 @@ function PlanForm({ next, onNext, more = {}, onMore, innerRef }) {
       </div>
       <p className="mt-5 text-[15px] font-bold leading-snug">What is the Coffee Bike for you?</p>
       <Stack name="What is the Coffee Bike for you?" options={PLAN_WHY} value={more.why} onPick={(v) => { touch('why'); onMore?.((m) => ({ ...m, why: v })); }} />
-      <p className="mt-5 text-[15px] font-bold leading-snug">{PLAN_BUDGET[q.market]}. Does that fit your budget?</p>
-      <Stack name="Does the average build fit your budget?" options={PLAN_FIT} value={more.fit} onPick={(v) => { touch('fit'); onMore?.((m) => ({ ...m, fit: v })); }} />
+      <p className="mt-5 text-[15px] font-bold leading-snug">{PLAN_BUDGET[q.market]}. How would you pay for it?</p>
+      <Stack name="How would you pay for it?" options={PLAN_FIT} value={more.fit} onPick={(v) => { touch('fit'); onMore?.((m) => ({ ...m, fit: v })); }} />
       <p className="mt-5 text-[15px] font-bold leading-snug">After you receive the pack, which next step would you like?</p>
       <Stack name="After you receive the pack, which next step would you like?" options={PLAN_NEXT} value={next} onPick={(v) => { touch('next'); onNext(v); }} />
       {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{!asked && !errs.name && !errs.email && !errs.phone && !errs.location ? 'Please answer the three questions above.' : 'Please check your name, email, mobile number and city, then send again.'}</p> : null}

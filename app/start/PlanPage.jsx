@@ -717,7 +717,7 @@ export default function PlanPage({ market = 'us' }) {
     const seen = [did.video ? 'played the walkthrough' : '', did.specs ? 'opened the specs' : '', did.faq ? `opened ${did.faq} question${did.faq > 1 ? 's' : ''}` : '', did.calc ? 'used the calculator' : '', did.photos ? 'looked through the photos' : ''].filter(Boolean).join(', ');
     const why = PLAN_WHY.find((n) => n.v === more.why)?.t;
     const fit = PLAN_FIT.find((n) => n.v === more.fit)?.t;
-    const head = `Starter Pack request (plan page).${step ? ` Next step asked for: ${step}.` : ''}${why ? ` What the Coffee Bike is for them: ${why}.` : ''}${fit ? ` ${PLAN_BUDGET[market]}; fits the budget: ${fit}.` : ''} ${pick.tapped ? `Picked on the page: ${serve}` : 'No bike picked on the page'} (${lines}). Page price ${build.from ? 'from ' : ''}${money(market, build.total)} before tax and shipping. On the page: ${seen}.`;
+    const head = `Starter Pack request (plan page).${step ? ` Next step asked for: ${step}.` : ''}${why ? ` What the Coffee Bike is for them: ${why}.` : ''}${fit ? ` ${PLAN_BUDGET[market]}; how they would pay: ${fit}.` : ''} ${pick.tapped ? `Picked on the page: ${serve}` : 'No bike picked on the page'} (${lines}). Page price ${build.from ? 'from ' : ''}${money(market, build.total)} before tax and shipping. On the page: ${seen}.`;
     let steps = journey;
     while (steps.length && head.length + 22 + steps.join('; ').length > 1950) steps = steps.slice(1);
     return { build: `${head}${steps.length ? ` Everything they did: ${steps.join('; ')}.` : ''}`.slice(0, 2000) };
