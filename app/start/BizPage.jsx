@@ -1,0 +1,357 @@
+'use client';
+
+/**
+ * /start/cafes, /start/food and /start/events: the Meta landing pages for people who already run a business (Vlad,
+ * 11 Dec 2026: three pages, each for the USA and Canada together, the December write-off and the regular business
+ * offer). One page shows both prices and both financing lines; the form asks the country. The ask is a written total
+ * and a short call with Vlad, our founder (his rule: a founder call is worth it for existing businesses). No income,
+ * profit or payback claim anywhere. Never indexed (the route files).
+ */
+import Image from 'next/image';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import LiteYouTube from '../../components/LiteYouTube';
+import { FINANCING } from '../../components/FinancingBanner';
+import { ADDRESS, INCLUDED, LOGO, OWNERS, SPEC_SHEET, WALKTHROUGH_ID, whatsappLink } from './content';
+import { BIZ_COUNTRY, BIZ_WHEN, BizFlow, QuoteProvider, RED, useQuote } from './quote';
+
+const DISPLAY = { fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' };
+const BALANCE = { textWrap: 'balance' };
+const V2 = (f) => `/buy-a-mobile-coffee-bike/start/vol2/${f}.jpg`;
+const owner = (biz) => OWNERS.find((o) => o.biz === biz);
+
+const track = (name, params) => {
+  try {
+    window.gtag?.('event', name, params);
+  } catch {}
+};
+
+// The December offer, in Vlad's approved words (the business email of 7 Dec 2026): stated flat, no hedge (his rule).
+const DECEMBER = [
+  { t: 'Write off the full cost.', d: 'Buy your Coffee Bike in December and write off the entire purchase as a business expense.' },
+  { t: 'Vol. 3 at the Vol. 2 price.', d: 'Our new model, for the first 20 customers: a body that lowers for transport, new suspension and an optional matching trailer.' },
+  { t: 'Delivered by the beginning of March.', d: 'Orders placed in December arrive in time to start the season.' },
+  { t: 'Financing in both countries.', d: 'From US$299 a month in the USA or CA$475 a month in Canada, up to 84 months, on approved credit.' },
+];
+
+const STEPS = [
+  { t: 'Tell us about your business', d: 'Three taps and your contact details. About a minute.' },
+  { t: 'A short call with Vlad, our founder', d: 'Your menu, your sites, your branding and the right setup.' },
+  { t: 'Your written total', d: 'One number for your build, with shipping to your address.' },
+  { t: 'Build and delivery', d: 'About 4–6 weeks to build and 2–4 weeks to deliver.' },
+];
+
+const FAQ_SHARED = {
+  power: 'Indoors it runs from a standard outlet. Outdoors it runs on propane and its own batteries. Hot and cold running water, a 3-compartment sink and a fridge are built in.',
+  staff: 'One person sets it up and serves from it. It makes about 60–100 drinks an hour. Every bike comes with setup videos and a barista manual, and barista training is available.',
+  brand: 'Yes. The body and canopy are made in your colours with your logo, and the LED sign carries your name. Send us your logo and we will make a free mockup of your Coffee Bike.',
+  time: 'About 4–6 weeks to build and 2–4 weeks to deliver. Orders placed in December are delivered by the beginning of March.',
+  fin: 'Yes. From US$299 a month in the USA or CA$475 a month in Canada, up to 84 months, on approved credit.',
+  warranty: 'Every Coffee Bike has a 1-year manufacturer warranty, with parts through our owners’ portal. We have run our own Coffee Bikes at paid events for more than 8 years.',
+};
+
+export const BIZ = {
+  cafes: {
+    intent: 'biz-cafes',
+    title: 'A Coffee Bike for cafés and roasters',
+    eyebrow: 'For cafés and roasters',
+    h1: ['Take your café', 'beyond the counter.'],
+    sub: 'Serve your own coffee at markets, offices and booked events. A complete mobile coffee shop in your branding, ready to work.',
+    hero: 'Swan Valley Coffee Roasters',
+    chips: ['Espresso machine, water and fridge included', 'One person sets it up', 'No franchise. No royalties.'],
+    whyHead: 'Why a café or roaster adds one',
+    why: [
+      ['A second serving point, no second lease.', 'Your coffee and your name go where the people are.'],
+      ['Your beans, served fresh.', 'Put your roast in a cup at markets, offices and booked events.'],
+      ['Your brand on the street.', 'Your colours, your logo and your name on the LED sign at every stop.'],
+      ['Ready the day it arrives.', 'A commercial espresso machine, running water and a fridge are already on board.'],
+    ],
+    proofHead: 'Cafés and roasters already running theirs',
+    proof: ['Swan Valley Coffee Roasters', 'Monkeynuts Cafe', 'Ampelos Coffee', 'Aerobic Geisha'],
+    formHead: 'Get a written total for your café',
+    firstQuestion: 'What do you run?',
+    kinds: ['Café', 'Roaster', 'Roaster with cafés', 'Another business'],
+    faq: [
+      ['How do power and water work away from the shop?', FAQ_SHARED.power],
+      ['How do we move and store it?', 'It is an electric cargo bike, so it rides to nearby stops and rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option for longer trips.'],
+      ['How many staff does it need?', FAQ_SHARED.staff],
+      ['Can it match our café?', FAQ_SHARED.brand],
+      ['When will it arrive?', FAQ_SHARED.time],
+      ['Can we finance it?', FAQ_SHARED.fin],
+      ['What about warranty and support?', FAQ_SHARED.warranty],
+    ],
+  },
+  food: {
+    intent: 'biz-food',
+    title: 'A Coffee Bike for food businesses',
+    eyebrow: 'For caterers, bakeries and food businesses',
+    h1: ['Add a coffee bar', 'to your food business.'],
+    sub: 'Bring espresso drinks to your catering jobs, markets and service stops. The machine, the water and the fridge come together in one mobile station.',
+    hero: 'SIP Espresso Bar',
+    chips: ['A complete coffee station', 'One person sets it up', 'No franchise. No royalties.'],
+    whyHead: 'Why a food business adds one',
+    why: [
+      ['Coffee beside the food you already serve.', 'One more thing your customers already ask for.'],
+      ['A separate station for catering jobs.', 'It rolls in, plugs into a standard outlet and serves.'],
+      ['Nothing else to buy.', 'Commercial espresso machine, hot and cold running water, sinks, fridge and storage are on board.'],
+      ['Your brand, not ours.', 'Your colours, your logo and your name on the LED sign.'],
+    ],
+    proofHead: 'Food businesses already running theirs',
+    proof: ['SIP Espresso Bar', 'Dibina Coffee', 'Banana Cafe Bike', 'Monkeynuts Cafe'],
+    formHead: 'Get a written total for your coffee bar',
+    firstQuestion: 'What do you run?',
+    kinds: ['Caterer', 'Restaurant', 'Bakery', 'Food truck', 'Market seller', 'Another business'],
+    faq: [
+      ['What does a service site need?', FAQ_SHARED.power],
+      ['Will it fit our transport?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
+      ['Can one person run it?', FAQ_SHARED.staff],
+      ['Can it carry our branding?', FAQ_SHARED.brand],
+      ['Will it arrive for the spring season?', FAQ_SHARED.time],
+      ['Can we finance it?', FAQ_SHARED.fin],
+      ['What about warranty and support?', FAQ_SHARED.warranty],
+    ],
+  },
+  events: {
+    intent: 'biz-events',
+    title: 'A Coffee Bike for hotels, venues and event companies',
+    eyebrow: 'For hotels, venues, agencies and brand teams',
+    h1: ['Own your branded', 'coffee bar.'],
+    sub: 'Serve coffee in your branding in guest spaces, at client events and on brand campaigns. One complete unit, used across your whole calendar.',
+    hero: 'Ampelos Coffee',
+    chips: ['Fully branded for you', 'Works indoors and outdoors', 'One person sets it up'],
+    whyHead: 'Why a venue, agency or brand team adds one',
+    why: [
+      ['Yours, not rented.', 'The same unit for every event on your calendar, ready when you are.'],
+      ['Branded end to end.', 'Body, canopy and LED sign in your colours with your logo, or your client’s.'],
+      ['Rolls in. Plugs in. Serves.', 'Through a standard door, on a standard outlet indoors, on propane outdoors.'],
+      ['A real espresso bar.', 'Commercial espresso machine, running water and a fridge. About 60–100 drinks an hour.'],
+    ],
+    proofHead: 'Real branded builds, not concept pictures',
+    proofNote: 'A hotel, a college and a corporate marketing team already run theirs.',
+    proof: ['Ampelos Coffee', 'Banana Cafe Bike', 'Cafe Racer Coffee Bike', 'Dibina Coffee'],
+    formHead: 'Get a written total for your branded coffee bar',
+    firstQuestion: 'What do you run?',
+    kinds: ['Hotel', 'Venue', 'Event company', 'Agency', 'Brand or marketing team', 'Another business'],
+    faq: [
+      ['Can it serve indoors and outdoors?', FAQ_SHARED.power],
+      ['Will it fit our doors and storage?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport and storage, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
+      ['Who staffs it?', `Your own team. ${FAQ_SHARED.staff}`],
+      ['Can we see our branding first?', FAQ_SHARED.brand],
+      ['When can we plan our first event?', FAQ_SHARED.time],
+      ['Can we finance it?', FAQ_SHARED.fin],
+      ['What about warranty and support?', FAQ_SHARED.warranty],
+    ],
+  },
+};
+
+function Section({ id, tone = 'light', children }) {
+  const bg = tone === 'dark' ? 'bg-zinc-950 text-white' : tone === 'soft' ? 'bg-[#F4F4F3]' : 'bg-white';
+  return (
+    <section id={id} className={`${bg} scroll-mt-16 py-11 md:py-16`}>
+      <div className="mx-auto max-w-3xl px-4 sm:px-6">{children}</div>
+    </section>
+  );
+}
+const H2 = ({ children, dark = false }) => <h2 className={`text-[1.6rem] font-extrabold leading-[1.1] tracking-tight md:text-4xl ${dark ? 'text-white' : 'text-zinc-950'}`} style={{ ...DISPLAY, ...BALANCE }}>{children}</h2>;
+
+function Cta({ where, label = 'Get my written total', className = '' }) {
+  const q = useQuote();
+  return (
+    <a href="#quote" onClick={() => track('cta_click', { where, intent: q.intent, market: q.market })} className={`inline-flex w-full items-center justify-center rounded-xl px-5 py-4 text-center text-lg font-extrabold leading-tight text-white shadow-sm ${className}`} style={{ backgroundColor: RED }}>
+      {label}
+    </a>
+  );
+}
+
+const Price = ({ dark = false }) => (
+  <p className={`text-[15px] font-semibold leading-snug ${dark ? 'text-zinc-300' : 'text-zinc-700'}`}>
+    Fully equipped from{' '}
+    <span className={`whitespace-nowrap text-[19px] font-extrabold ${dark ? 'text-white' : 'text-zinc-950'}`} style={DISPLAY}>US$15,850</span>
+    <span className="mx-1.5 text-zinc-400">·</span>
+    <span className={`whitespace-nowrap text-[19px] font-extrabold ${dark ? 'text-white' : 'text-zinc-950'}`} style={DISPLAY}>CA$22,500</span>
+  </p>
+);
+
+function Page({ cat, biz, setBiz }) {
+  const C = BIZ[cat];
+  const q = useQuote();
+  const formRef = useRef(null);
+  const [bar, setBar] = useState(true);
+  const hero = owner(C.hero);
+  useEffect(() => {
+    track('biz_page_view', { intent: C.intent });
+    const el = document.getElementById('quote');
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((xs) => setBar(!xs[0].isIntersecting), { threshold: 0.05 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [C.intent]);
+  return (
+    <main className="bg-white pb-[76px] text-zinc-950 md:pb-0">
+      <header className="sticky top-0 z-30 bg-zinc-950">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={LOGO} alt="Coffee Bike World" className="h-8 w-auto" />
+          <a href={whatsappLink(q.market)} target="_blank" rel="noopener" onClick={() => track('whatsapp_click', { where: 'header', intent: C.intent, market: q.market })} className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-bold text-white" style={{ backgroundColor: '#25D366' }}>WhatsApp us</a>
+        </div>
+      </header>
+
+      <section className="bg-[#F4F4F3]">
+        <div id="top" className="mx-auto grid max-w-3xl gap-4 px-4 pb-8 pt-5 sm:px-6 md:pt-10">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: RED }}>{C.eyebrow}</p>
+            <h1 className="mt-2 text-[clamp(1.7rem,8.6vw,2.4rem)] font-extrabold leading-[1.05] tracking-tight md:text-[3.4rem]" style={DISPLAY}>{C.h1.map((l) => <span key={l} className="block">{l}</span>)}</h1>
+            <p className="mt-3 text-[16px] leading-relaxed text-zinc-700">{C.sub}</p>
+          </div>
+          {hero ? (
+            <figure>
+              <div className="relative aspect-[5/4] overflow-hidden rounded-2xl bg-zinc-200">
+                <Image src={hero.img} alt={`${hero.biz}: a Coffee Bike in their own branding`} fill priority sizes="(min-width: 768px) 720px, 100vw" className="object-cover" />
+              </div>
+              <figcaption className="mt-1.5 text-[12.5px] text-zinc-500">{hero.biz}, {hero.place}</figcaption>
+            </figure>
+          ) : null}
+          <Price />
+          <ul className="grid gap-1.5">
+            {C.chips.map((c) => (
+              <li key={c} className="flex items-start gap-2 text-[15px] font-semibold leading-snug text-zinc-900"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{c}</li>
+            ))}
+          </ul>
+          <Cta where="hero" />
+          <p className="-mt-1 text-center text-[13px] text-zinc-600">A written total and a short call with Vlad, our founder.</p>
+        </div>
+      </section>
+
+      <Section id="december" tone="dark">
+        <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: '#FF6B6F' }}>Before the fiscal year ends</p>
+        <div className="mt-2"><H2 dark>Why order in December</H2></div>
+        <ul className="mt-5 grid gap-3">
+          {DECEMBER.map((x) => (
+            <li key={x.t} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+              <p className="text-[16.5px] font-extrabold leading-snug text-white" style={DISPLAY}>{x.t}</p>
+              <p className="mt-1 text-[14.5px] leading-relaxed text-zinc-300">{x.d}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5"><Cta where="december" /></div>
+      </Section>
+
+      <Section id="why">
+        <H2>{C.whyHead}</H2>
+        <ul className="mt-5 grid gap-4">
+          {C.why.map(([t, d]) => (
+            <li key={t} className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full text-white" style={{ backgroundColor: RED }}><Check className="h-4 w-4" strokeWidth={3.5} aria-hidden /></span>
+              <span><span className="block text-[16.5px] font-extrabold leading-snug" style={DISPLAY}>{t}</span><span className="mt-0.5 block text-[15px] leading-relaxed text-zinc-700">{d}</span></span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="proof" tone="soft">
+        <H2>{C.proofHead}</H2>
+        {C.proofNote ? <p className="mt-2 text-[15px] leading-relaxed text-zinc-700">{C.proofNote}</p> : null}
+        <div className="mt-5 grid grid-cols-2 gap-3">
+          {C.proof.map(owner).filter(Boolean).map((o) => (
+            <figure key={o.biz}>
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-zinc-200">
+                <Image src={o.img} alt={`${o.biz}: a Coffee Bike in their own branding`} fill sizes="(min-width: 768px) 350px, 50vw" className="object-cover" />
+              </div>
+              <figcaption className="mt-1.5 text-[13px] font-bold leading-tight text-zinc-900">{o.biz}<span className="block font-normal text-zinc-500">{o.place}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="mt-4 text-[13px] text-zinc-500">Running our own Coffee Bikes at paid events for 8+ years. As seen on CBC Dragons’ Den.</p>
+      </Section>
+
+      <Section id="included">
+        <H2>What is on board</H2>
+        <div className="mt-5 grid grid-cols-2 gap-2.5">
+          {[['open', 'Open and ready to serve'], ['espresso-machine', 'Commercial espresso machine'], ['sinks', 'Hot and cold running water'], ['led-sign', 'Your name on the LED sign']].map(([f, t]) => (
+            <figure key={f}>
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-zinc-100"><Image src={V2(f)} alt={t} fill sizes="(min-width: 768px) 350px, 50vw" className="object-cover" /></div>
+              <figcaption className="mt-1 text-[12.5px] text-zinc-600">{t}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <ul className="mt-5 grid gap-2">
+          {INCLUDED.map((x) => (
+            <li key={x} className="flex items-start gap-2 text-[15px] leading-snug text-zinc-800"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{x}</li>
+          ))}
+        </ul>
+        <div className="relative mt-6 aspect-video overflow-hidden rounded-2xl bg-zinc-900">
+          <LiteYouTube videoId={WALKTHROUGH_ID} title="Coffee Bike full walkthrough" trackingName={`coffee_bike_walkthrough_${C.intent}`} caption="Full walkthrough · 6 minutes" />
+        </div>
+        <p className="mt-3 text-[13.5px] text-zinc-600">Photos show Vol. 2. Your total is for the new Vol. 3. <a href={SPEC_SHEET} target="_blank" rel="noopener" className="font-semibold underline underline-offset-2" onClick={() => track('spec_sheet_click', { intent: C.intent })}>Open the spec sheet (PDF)</a></p>
+      </Section>
+
+      <Section id="how" tone="soft">
+        <H2>How it works</H2>
+        <ol className="mt-5 grid gap-3">
+          {STEPS.map((s, i) => (
+            <li key={s.t} className="flex items-start gap-3 rounded-xl bg-white p-4">
+              <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full text-[15px] font-extrabold text-white" style={{ backgroundColor: '#18181b', ...DISPLAY }}>{i + 1}</span>
+              <span><span className="block text-[16px] font-extrabold leading-snug" style={DISPLAY}>{s.t}</span><span className="mt-0.5 block text-[14.5px] leading-relaxed text-zinc-700">{s.d}</span></span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
+      <Section id="quote" tone="dark">
+        <H2 dark>{C.formHead}</H2>
+        <p className="mt-2 text-[15px] leading-relaxed text-zinc-300">Three taps, then your details. Vlad, our founder, goes through your setup on a short call and sends the total in writing.</p>
+        <div className="mt-3"><Price dark /></div>
+        <div className="mt-5"><BizFlow cfg={C} biz={biz} onBiz={setBiz} innerRef={formRef} /></div>
+      </Section>
+
+      <Section id="faq">
+        <H2>Questions businesses ask</H2>
+        <div className="mt-5 grid gap-2.5">
+          {C.faq.map(([qq, a]) => (
+            <details key={qq} className="group rounded-xl border-2 border-zinc-200 bg-white" onToggle={(e) => e.currentTarget.open && track('faq_open', { question: qq.slice(0, 60), intent: C.intent })}>
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-3.5 text-[15.5px] font-extrabold">{qq}<ChevronDown className="h-5 w-5 flex-none text-zinc-500 transition group-open:rotate-180" aria-hidden /></summary>
+              <p className="border-t border-zinc-200 p-3.5 text-[15px] leading-relaxed text-zinc-700">{a}</p>
+            </details>
+          ))}
+        </div>
+        <div className="mt-6"><Cta where="faq" /></div>
+        <p className="mt-8 text-center text-[12.5px] leading-relaxed text-zinc-500">Coffee Bike World · {ADDRESS}<br />{FINANCING.us.basis} {FINANCING.ca.basis}</p>
+      </Section>
+
+      {bar && q.status !== 'done' ? (
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur md:hidden" style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="mx-auto grid max-w-3xl grid-cols-[1fr_auto] items-center gap-3">
+            <p className="text-[12.5px] font-semibold leading-tight text-zinc-800">From US$15,850 · CA$22,500<span className="block font-normal text-zinc-500">Order in December, write it off</span></p>
+            <a href="#quote" onClick={() => track('cta_click', { where: 'bar', intent: C.intent, market: q.market })} className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-[15px] font-extrabold text-white" style={{ backgroundColor: RED }}>Get my total</a>
+          </div>
+        </div>
+      ) : null}
+    </main>
+  );
+}
+
+export default function BizPage({ cat }) {
+  const C = BIZ[cat];
+  const [biz, setBiz] = useState({ kind: '', country: '', when: '', company: '', site: '' });
+  // the country tap is the market; before it, a Canadian clock means Canada (prices show both either way)
+  const [guess, setGuess] = useState('us');
+  useEffect(() => {
+    try {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      if (/^America\/(Vancouver|Edmonton|Calgary|Regina|Winnipeg|Toronto|Montreal|Halifax|St_Johns|Moncton|Whitehorse|Yellowknife|Iqaluit)/.test(tz) || /^Canada\//.test(tz)) setGuess('ca');
+    } catch {}
+  }, []);
+  const market = biz.country || guess;
+  const extra = useMemo(() => {
+    const when = BIZ_WHEN.find((w) => w.v === biz.when)?.t;
+    const country = BIZ_COUNTRY.find((c) => c.v === biz.country)?.t;
+    const clean = (v) => String(v || '').replace(/[.;]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const head = `Business request (${C.eyebrow.toLowerCase()} page). They run: ${biz.kind || 'not answered'}.${clean(biz.company) ? ` Business name: ${clean(biz.company)}.` : ''}${clean(biz.site) ? ` Website or Instagram: ${String(biz.site).trim().slice(0, 120)} .` : ''}${country ? ` Country: ${country}.` : ''}${when ? ` Needs it ready: ${when}.` : ''} Asked for: a written total and a short call with Vlad. Page prices from US$15,850 / CA$22,500, December offer shown.`;
+    return { build: head.slice(0, 2000) };
+  }, [C, biz]);
+  return (
+    <QuoteProvider market={market} intent={C.intent} extra={extra}>
+      <Page cat={cat} biz={biz} setBiz={setBiz} />
+    </QuoteProvider>
+  );
+}
