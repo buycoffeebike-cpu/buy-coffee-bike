@@ -4,8 +4,8 @@
  * /start/cafes, /start/food and /start/events: the Meta landing pages for people who already run a business (Vlad,
  * 11 Dec 2026: three pages, each for the USA and Canada together, the December write-off and the regular business
  * offer). One page shows both prices and both financing lines; the form asks the country. The ask is a written total
- * and a short call with Vlad, our founder (his rule: a founder call is worth it for existing businesses). No income,
- * profit or payback claim anywhere. Never indexed (the route files).
+ * free custom mockup and the Starter Pack (his word, 11 Dec 2026: not a written total), with an optional call with Vlad,
+ * our founder, on the thank-you screen. No income, profit or payback claim anywhere. Never indexed (the route files).
  */
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -13,7 +13,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import LiteYouTube from '../../components/LiteYouTube';
 import { FINANCING } from '../../components/FinancingBanner';
 import { ADDRESS, INCLUDED, LOGO, OWNERS, SPEC_SHEET, WALKTHROUGH_ID, whatsappLink } from './content';
-import { BIZ_COUNTRY, BIZ_WHEN, BizFlow, QuoteProvider, RED, useQuote } from './quote';
+import { BIZ_COUNTRY, BIZ_DECIDES, BIZ_RUNS, BIZ_WHEN, BizFlow, QuoteProvider, RED, useQuote } from './quote';
 
 const DISPLAY = { fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' };
 const BALANCE = { textWrap: 'balance' };
@@ -35,10 +35,18 @@ const DECEMBER = [
 ];
 
 const STEPS = [
-  { t: 'Tell us about your business', d: 'Three taps and your contact details. About a minute.' },
-  { t: 'A short call with Vlad, our founder', d: 'Your menu, your sites, your branding and the right setup.' },
-  { t: 'Your written total', d: 'One number for your build, with shipping to your address.' },
-  { t: 'Build and delivery', d: 'About 4–6 weeks to build and 2–4 weeks to deliver.' },
+  { t: 'Answer five quick questions', d: 'Taps, not typing. About a minute.' },
+  { t: 'Your Starter Pack arrives right away', d: 'The full price list, the walkthrough video and the build options, by email.' },
+  { t: 'Your custom mockup follows', d: 'Our in-house designer puts your logo and colours on a Coffee Bike. It is free.' },
+  { t: 'Talk to Vlad, our founder, when you are ready', d: 'A short call about your menu, your sites and the right setup.' },
+];
+
+// what the form sends (the hook of the page and the ads)
+const GET = [
+  ['Your custom mockup', 'Your logo and colours on a Coffee Bike, made by our in-house designer.'],
+  ['The full price list', 'Every model and option, in US and Canadian dollars.'],
+  ['The walkthrough video', 'Every compartment, the espresso machine and how it rides.'],
+  ['Build options', 'Layouts for espresso, cold drinks and food.'],
 ];
 
 const FAQ_SHARED = {
@@ -68,9 +76,7 @@ export const BIZ = {
     ],
     proofHead: 'Cafés and roasters already running theirs',
     proof: ['Swan Valley Coffee Roasters', 'Monkeynuts Cafe', 'Ampelos Coffee', 'Aerobic Geisha'],
-    formHead: 'Get a written total for your café',
-    firstQuestion: 'What do you run?',
-    kinds: ['Café', 'Roaster', 'Roaster with cafés', 'Another business'],
+    formHead: 'See your café on a Coffee Bike',
     faq: [
       ['How do power and water work away from the shop?', FAQ_SHARED.power],
       ['How do we move and store it?', 'It is an electric cargo bike, so it rides to nearby stops and rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option for longer trips.'],
@@ -98,9 +104,7 @@ export const BIZ = {
     ],
     proofHead: 'Food businesses already running theirs',
     proof: ['SIP Espresso Bar', 'Dibina Coffee', 'Banana Cafe Bike', 'Monkeynuts Cafe'],
-    formHead: 'Get a written total for your coffee bar',
-    firstQuestion: 'What do you run?',
-    kinds: ['Caterer', 'Restaurant', 'Bakery', 'Food truck', 'Market seller', 'Another business'],
+    formHead: 'See your brand on a Coffee Bike',
     faq: [
       ['What does a service site need?', FAQ_SHARED.power],
       ['Will it fit our transport?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
@@ -129,9 +133,7 @@ export const BIZ = {
     proofHead: 'Real branded builds, not concept pictures',
     proofNote: 'A hotel, a college and a corporate marketing team already run theirs.',
     proof: ['Ampelos Coffee', 'Banana Cafe Bike', 'Cafe Racer Coffee Bike', 'Dibina Coffee'],
-    formHead: 'Get a written total for your branded coffee bar',
-    firstQuestion: 'What do you run?',
-    kinds: ['Hotel', 'Venue', 'Event company', 'Agency', 'Brand or marketing team', 'Another business'],
+    formHead: 'See your brand on a Coffee Bike',
     faq: [
       ['Can it serve indoors and outdoors?', FAQ_SHARED.power],
       ['Will it fit our doors and storage?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport and storage, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
@@ -154,7 +156,7 @@ function Section({ id, tone = 'light', children }) {
 }
 const H2 = ({ children, dark = false }) => <h2 className={`text-[1.6rem] font-extrabold leading-[1.1] tracking-tight md:text-4xl ${dark ? 'text-white' : 'text-zinc-950'}`} style={{ ...DISPLAY, ...BALANCE }}>{children}</h2>;
 
-function Cta({ where, label = 'Get my written total', className = '' }) {
+function Cta({ where, label = 'Get my free custom mockup', className = '' }) {
   const q = useQuote();
   return (
     <a href="#quote" onClick={() => track('cta_click', { where, intent: q.intent, market: q.market })} className={`inline-flex w-full items-center justify-center rounded-xl px-5 py-4 text-center text-lg font-extrabold leading-tight text-white shadow-sm ${className}`} style={{ backgroundColor: RED }}>
@@ -218,9 +220,23 @@ function Page({ cat, biz, setBiz }) {
             ))}
           </ul>
           <Cta where="hero" />
-          <p className="-mt-1 text-center text-[13px] text-zinc-600">A written total and a short call with Vlad, our founder.</p>
+          <p className="-mt-1 text-center text-[13px] text-zinc-600">Free: your branding on a Coffee Bike, plus the Starter Pack with the full price list.</p>
         </div>
       </section>
+
+      <Section id="get">
+        <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: RED }}>Free, by email</p>
+        <div className="mt-2"><H2>Your custom mockup and Starter Pack</H2></div>
+        <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+          {GET.map(([t, d], i) => (
+            <li key={t} className={`rounded-xl border-2 p-3.5 ${i === 0 ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200'}`}>
+              <p className="flex items-center gap-2 text-[16px] font-extrabold leading-snug" style={DISPLAY}><Check className="h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{t}</p>
+              <p className="mt-1 text-[14.5px] leading-relaxed text-zinc-700">{d}</p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5"><Cta where="get" /></div>
+      </Section>
 
       <Section id="december" tone="dark">
         <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: '#FF6B6F' }}>Before the fiscal year ends</p>
@@ -299,9 +315,9 @@ function Page({ cat, biz, setBiz }) {
 
       <Section id="quote" tone="dark">
         <H2 dark>{C.formHead}</H2>
-        <p className="mt-2 text-[15px] leading-relaxed text-zinc-300">Three taps, then your details. Vlad, our founder, goes through your setup on a short call and sends the total in writing.</p>
+        <p className="mt-2 text-[15px] leading-relaxed text-zinc-300">Five quick questions. Our in-house designer puts your branding on a Coffee Bike, and the Starter Pack with the full price list arrives right away. Both are free.</p>
         <div className="mt-3"><Price dark /></div>
-        <div className="mt-5"><BizFlow cfg={C} biz={biz} onBiz={setBiz} innerRef={formRef} /></div>
+        <div className="mt-5"><BizFlow biz={biz} onBiz={setBiz} innerRef={formRef} /></div>
       </Section>
 
       <Section id="faq">
@@ -321,8 +337,8 @@ function Page({ cat, biz, setBiz }) {
       {bar && q.status !== 'done' ? (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur md:hidden" style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}>
           <div className="mx-auto grid max-w-3xl grid-cols-[1fr_auto] items-center gap-3">
-            <p className="text-[12.5px] font-semibold leading-tight text-zinc-800">From US$15,850 · CA$22,500<span className="block font-normal text-zinc-500">Order in December, write it off</span></p>
-            <a href="#quote" onClick={() => track('cta_click', { where: 'bar', intent: C.intent, market: q.market })} className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-[15px] font-extrabold text-white" style={{ backgroundColor: RED }}>Get my total</a>
+            <p className="text-[12.5px] font-semibold leading-tight text-zinc-800">From US$15,850 · CA$22,500<span className="block font-normal text-zinc-500">Free custom mockup + Starter Pack</span></p>
+            <a href="#quote" onClick={() => track('cta_click', { where: 'bar', intent: C.intent, market: q.market })} className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-[15px] font-extrabold text-white" style={{ backgroundColor: RED }}>Get my mockup</a>
           </div>
         </div>
       ) : null}
@@ -332,7 +348,7 @@ function Page({ cat, biz, setBiz }) {
 
 export default function BizPage({ cat }) {
   const C = BIZ[cat];
-  const [biz, setBiz] = useState({ kind: '', country: '', when: '', company: '', site: '' });
+  const [biz, setBiz] = useState({ runs: '', site: '', idea: '', decides: '', country: '', when: '' });
   // the country tap is the market; before it, a Canadian clock means Canada (prices show both either way)
   const [guess, setGuess] = useState('us');
   useEffect(() => {
@@ -345,8 +361,20 @@ export default function BizPage({ cat }) {
   const extra = useMemo(() => {
     const when = BIZ_WHEN.find((w) => w.v === biz.when)?.t;
     const country = BIZ_COUNTRY.find((c) => c.v === biz.country)?.t;
-    const clean = (v) => String(v || '').replace(/[.;]+/g, ' ').replace(/\s+/g, ' ').trim();
-    const head = `Business request (${C.eyebrow.toLowerCase()} page). They run: ${biz.kind || 'not answered'}.${clean(biz.company) ? ` Business name: ${clean(biz.company)}.` : ''}${clean(biz.site) ? ` Website or Instagram: ${String(biz.site).trim().slice(0, 120)} .` : ''}${country ? ` Country: ${country}.` : ''}${when ? ` Needs it ready: ${when}.` : ''} Asked for: a written total and a short call with Vlad. Page prices from US$15,850 / CA$22,500, December offer shown.`;
+    const decides = BIZ_DECIDES.find((d) => d.v === biz.decides)?.t;
+    const runs = biz.runs === 'own' ? 'Yes, owner' : biz.runs === 'manage' ? 'Yes, manager' : biz.runs === 'no' ? 'No' : 'not answered';
+    const clean = (v, n) => String(v || '').replace(/\s+/g, ' ').trim().slice(0, n);
+    // "Runs a business: No" is what the page and the OS read to keep that lead from Meta (quote.jsx finish, crm-feedback.ts)
+    const head = [
+      `Custom mockup + Starter Pack request (${C.eyebrow.toLowerCase()} page).`,
+      `Runs a business: ${runs}.`,
+      biz.runs !== 'no' && clean(biz.site, 120) ? `Instagram or website: ${clean(biz.site, 120)} ;` : '',
+      biz.runs === 'no' && clean(biz.idea, 400) ? `Their idea: ${clean(biz.idea, 400)} ;` : '',
+      decides ? `Who decides: ${decides}.` : '',
+      country ? `Country: ${country}.` : '',
+      when ? `Wants it ready: ${when}.` : '',
+      'Page prices from US$15,850 / CA$22,500, December offer shown.',
+    ].filter(Boolean).join(' ');
     return { build: head.slice(0, 2000) };
   }, [C, biz]);
   return (

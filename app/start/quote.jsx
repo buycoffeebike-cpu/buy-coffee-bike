@@ -350,7 +350,7 @@ export function QuoteProvider({ market, intent, extra, children }) {
         window.gtag?.('event', 'generate_lead', { form: 'quote_flow', form_variant: form, market, intent, use: answers.use, timeline: answers.timeline, stage: answers.stage, fit: answers.fit, next_step: wantsCall ? 'call' : 'quote', phone_check: phoneCheck });
         // the event every Coffee Bike Sales ad set optimises for; the OS sends the server copy with the same id
         // plan page: "not sure yet" how they would pay = no Meta event (Vlad, 10 Dec 2026); the OS withholds its copy too
-        if (phoneCheck !== 'skipped' && !(intent === 'plan' && /how they would pay: Not sure/i.test(body.build || '')) && !(/^biz-/.test(intent || '') && /They run: Not operating yet/i.test(body.build || ''))) window.fbq?.('track', 'SubmitApplication', { content_name: 'Coffee Bike quote', content_category: market, form_variant: form, next_step: wantsCall ? 'call' : 'quote' }, { eventID: eventId });
+        if (phoneCheck !== 'skipped' && !(intent === 'plan' && /how they would pay: Not sure/i.test(body.build || '')) && !(/^biz-/.test(intent || '') && /Runs a business: No\b/i.test(body.build || ''))) window.fbq?.('track', 'SubmitApplication', { content_name: 'Coffee Bike quote', content_category: market, form_variant: form, next_step: wantsCall ? 'call' : 'quote' }, { eventID: eventId });
         // ChatGPT ads (21 Nov 2026): OpenAI's pixel exists only for a ChatGPT ad visitor (layout.tsx); the event is the
         // Ads Manager conversion "Coffee Bike lead" (lead_created), fired like the others once the texted code is back
         window.oaiq?.('measure', 'lead_created', { type: 'customer_action' }, { event_id: eventId });
@@ -1719,40 +1719,59 @@ export function PlanFlow({ next, onNext, more, onMore, innerRef }) {
 // "Not operating yet" is a lead like any other; only the Meta event is withheld (here and in the OS, which matches
 // the words "They run: Not operating yet").
 export const BIZ_WHEN = [
-  { v: 'march', t: 'By the beginning of March' },
-  { v: 'spring', t: 'March or April' },
-  { v: 'later', t: 'May or later' },
+  { v: 'march', t: 'By March' },
+  { v: 'spring', t: 'This spring' },
+  { v: 'later', t: 'Summer or later' },
   { v: 'exploring', t: 'Just exploring' },
 ];
 export const BIZ_COUNTRY = [
   { v: 'us', t: 'USA' },
   { v: 'ca', t: 'Canada' },
 ];
-export const BIZ_NOT_YET = 'Not operating yet';
+// Vlad, 11 Dec 2026: "do you currently own and/or manage a business"; yes opens Instagram / website, no opens "share your idea"
+export const BIZ_RUNS = [
+  { v: 'own', t: 'Yes, I own it' },
+  { v: 'manage', t: 'Yes, I manage it' },
+  { v: 'no', t: 'Not yet' },
+];
+export const BIZ_DECIDES = [
+  { v: 'me', t: 'I decide' },
+  { v: 'team', t: 'Me, with a partner or team' },
+  { v: 'other', t: 'Someone else decides' },
+];
 
-function BizForm({ cfg, biz, onBiz, innerRef }) {
+/** The small box that opens under an answer (his words: "little window opens up"). */
+function Opened({ children }) {
+  return <div className="mt-2.5 rounded-xl border-2 border-zinc-900 bg-zinc-50 p-3.5">{children}</div>;
+}
+
+function BizForm({ biz, onBiz, innerRef }) {
   const q = useQuote();
   const M = MARKETS[q.market];
-  const [two, setTwo] = useState(false);
   const [tried, setTried] = useState(false);
   const [blurred, setBlurred] = useState({});
   const startedRef = useRef(false);
+  const seenRef = useRef(1);
   const touch = (what) => {
     q.begin();
     if (startedRef.current) return;
     startedRef.current = true;
     track('biz_form_start', { first: what, market: q.market, intent: q.intent });
   };
-  const operating = !!biz.kind && biz.kind !== BIZ_NOT_YET;
+  const runs = biz.runs === 'own' || biz.runs === 'manage';
   const errs = {
+    site: runs && (biz.site || '').trim().length < 3 ? 'Please add your Instagram or website, so we can match your branding.' : '',
+    location: q.contact.location.trim().length < 2 ? 'Please enter your city.' : '',
     name: q.contact.name.trim().length < 2 ? 'Please enter your first name.' : '',
-    company: operating && (biz.company || '').trim().length < 2 ? 'Please enter your business name.' : '',
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(q.contact.email.trim()) ? '' : 'Please enter a valid email.',
     phone: phoneProblem(q.contact.phone),
-    location: q.contact.location.trim().length < 2 ? 'Please enter your city.' : '',
   };
-  const tapped = !!biz.kind && !!biz.country && !!biz.when;
-  const ok = tapped && !errs.name && !errs.company && !errs.email && !errs.phone && !errs.location;
+  // one question at a time: the next one shows when the one before it is answered
+  const step = !biz.runs ? 1 : !biz.decides ? 2 : !biz.country ? 3 : !biz.when ? 4 : 5;
+  useEffect(() => {
+    if (step > seenRef.current) { seenRef.current = step; track('biz_form_step', { step, market: q.market, intent: q.intent }); }
+  }, [step, q.market, q.intent]);
+  const ok = step === 5 && !errs.site && !errs.location && !errs.name && !errs.email && !errs.phone;
   const show = (k) => (tried || blurred[k]) && errs[k];
   const set = (k) => (e) => {
     touch(k);
@@ -1761,50 +1780,76 @@ function BizForm({ cfg, biz, onBiz, innerRef }) {
   };
   const setB = (k) => (e) => { touch(k); onBiz((b) => ({ ...b, [k]: e.target.value })); };
   const blur = (k) => () => setBlurred((b) => ({ ...b, [k]: true }));
-  const pick = (k, v) => {
-    touch(k);
-    onBiz((b) => {
-      const n = { ...b, [k]: v };
-      if (n.kind && n.country && n.when && !two) { setTwo(true); track('biz_form_step2', { market: n.country, intent: q.intent }); }
-      return n;
-    });
-  };
+  const pick = (k, v) => { touch(k); onBiz((b) => ({ ...b, [k]: v })); };
   const suggestion = emailFix(q.contact.email);
   const onSubmit = (e) => {
     e.preventDefault();
     setTried(true);
     if (q.status === 'sending') return;
     if (!ok) {
-      track('biz_form_incomplete', { missing: !biz.kind ? 'kind' : !biz.country ? 'country' : !biz.when ? 'when' : errs.name ? 'name' : errs.company ? 'company' : errs.email ? 'email' : errs.phone ? 'phone' : 'location', market: q.market, intent: q.intent });
+      track('biz_form_incomplete', { missing: step < 5 ? `question ${step}` : errs.site ? 'site' : errs.location ? 'city' : errs.name ? 'name' : errs.email ? 'email' : 'phone', market: q.market, intent: q.intent });
       return;
     }
     q.submit('simple');
   };
-  const label = 'mt-5 text-[15px] font-bold leading-snug';
+  const label = 'text-[15.5px] font-extrabold leading-snug';
+  const Q = ({ n, children }) => (
+    <p className={`${n > 1 ? 'mt-6 ' : ''}${label}`}><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 align-[1px] text-[12.5px] font-extrabold text-white">{n}</span>{children}</p>
+  );
   return (
-    <form ref={innerRef} noValidate onSubmit={onSubmit} className="rounded-2xl bg-white p-4 text-left text-zinc-950 sm:p-5" aria-label="Get a written total" data-contact="">
-      <p className="text-[15px] font-bold leading-snug">{cfg.firstQuestion}</p>
-      <Pills name={cfg.firstQuestion} options={[...cfg.kinds, BIZ_NOT_YET].map((t) => ({ v: t, t }))} value={biz.kind} onPick={(v) => pick('kind', v)} />
-      <p className={label}>Where will you use it?</p>
-      <Pills name="Where will you use it?" options={BIZ_COUNTRY} value={biz.country} onPick={(v) => pick('country', v)} />
-      <p className={label}>When do you need it ready?</p>
-      <Pills name="When do you need it ready?" options={BIZ_WHEN} value={biz.when} onPick={(v) => pick('when', v)} />
-      {two || tried ? (
+    <form ref={innerRef} noValidate onSubmit={onSubmit} className="rounded-2xl bg-white p-4 text-left text-zinc-950 sm:p-5" aria-label="Get your free custom mockup and Starter Pack" data-contact="">
+      <div className="mb-4 flex items-center gap-2" aria-hidden>
+        {[1, 2, 3, 4, 5].map((n) => <span key={n} className="h-1.5 flex-1 rounded-full" style={{ backgroundColor: n <= step ? RED : '#e4e4e7' }} />)}
+      </div>
+      <Q n={1}>Do you currently own or manage a business?</Q>
+      <Pills name="Do you currently own or manage a business?" options={BIZ_RUNS} value={biz.runs} onPick={(v) => pick('runs', v)} />
+      {runs ? (
+        <Opened>
+          <Field label="Your Instagram or website" hint="Our designer takes your logo and colours from it for the mockup." error={show('site')} data-field="site">
+            <input className={input} value={biz.site || ''} onChange={setB('site')} onBlur={blur('site')} autoComplete="url" autoCapitalize="none" placeholder="@yourbusiness or yourbusiness.com" maxLength={120} />
+          </Field>
+        </Opened>
+      ) : null}
+      {biz.runs === 'no' ? (
+        <Opened>
+          <Field label="Share your idea for your future business" hint="A line or two is enough. Have a name in mind? Add it, and we put it on your mockup." data-field="idea">
+            <textarea className={`${input} min-h-[84px] resize-y`} value={biz.idea || ''} onChange={setB('idea')} placeholder="What you would serve, and where" maxLength={400} />
+          </Field>
+        </Opened>
+      ) : null}
+      {step >= 2 ? (
         <>
-          <p className="mt-6 text-[15px] font-bold leading-snug">Where should we send your written total?</p>
+          <Q n={2}>Who decides on a purchase like this?</Q>
+          <Pills name="Who decides on a purchase like this?" options={BIZ_DECIDES} value={biz.decides} onPick={(v) => pick('decides', v)} />
+        </>
+      ) : null}
+      {step >= 3 ? (
+        <>
+          <Q n={3}>Where will you use it?</Q>
+          <Pills name="Where will you use it?" options={BIZ_COUNTRY} value={biz.country} onPick={(v) => pick('country', v)} />
+          {biz.country ? (
+            <Opened>
+              <Field label={biz.country === 'ca' ? 'Your city and province' : 'Your city and state'} hint="For your shipping cost." error={show('location')} data-field="location">
+                <input className={input} value={q.contact.location} onChange={set('location')} onBlur={blur('location')} autoComplete="address-level2" placeholder={M.cityPlaceholder} />
+              </Field>
+            </Opened>
+          ) : null}
+        </>
+      ) : null}
+      {step >= 4 ? (
+        <>
+          <Q n={4}>When would you like it ready?</Q>
+          <Pills name="When would you like it ready?" options={BIZ_WHEN} value={biz.when} onPick={(v) => pick('when', v)} />
+        </>
+      ) : null}
+      {step >= 5 ? (
+        <>
+          <Q n={5}>Where should we send your mockup and Starter Pack?</Q>
           <div className="mt-3 grid gap-3.5 sm:grid-cols-2">
             <Field label="First name" error={show('name')} data-field="name">
               <input className={input} value={q.contact.name} onChange={set('name')} onBlur={blur('name')} autoComplete="given-name" placeholder="Your first name" />
             </Field>
-            {biz.kind === BIZ_NOT_YET ? null : (
-              <Field label="Business name" error={show('company')} data-field="company">
-                <input className={input} value={biz.company || ''} onChange={setB('company')} onBlur={blur('company')} autoComplete="organization" placeholder="Your business" maxLength={80} />
-              </Field>
-            )}
-            <Field label="Website or Instagram" hint="Optional. It helps us prepare your branding." data-field="site">
-              <input className={input} value={biz.site || ''} onChange={setB('site')} autoComplete="url" inputMode="url" placeholder="yourbusiness.com or @yourbusiness" maxLength={120} />
-            </Field>
-            <Field label="Email" hint="Your written total goes here." error={show('email')} data-field="email">
+            <Field label="Email" hint="Your Starter Pack and your mockup go here." error={show('email')} data-field="email">
               <input className={input} type="email" inputMode="email" value={q.contact.email} onChange={set('email')} onBlur={blur('email')} autoComplete="email" placeholder="you@yourbusiness.com" />
               {suggestion ? (
                 <button type="button" onClick={() => q.setContact((c) => ({ ...c, email: suggestion }))} className="mt-1 text-sm font-semibold text-zinc-700 underline underline-offset-2">
@@ -1815,9 +1860,6 @@ function BizForm({ cfg, biz, onBiz, innerRef }) {
             <Field label="Mobile number" hint="Any format works. We text a 4-digit code to confirm it." error={show('phone')} data-field="phone">
               <input className={input} type="tel" inputMode="tel" value={q.contact.phone} onChange={set('phone')} onBlur={blur('phone')} autoComplete="tel" placeholder={M.phonePlaceholder} />
             </Field>
-            <Field label="City and province or state" error={show('location')} data-field="location">
-              <input className={input} value={q.contact.location} onChange={set('location')} onBlur={blur('location')} autoComplete="address-level2" placeholder={M.cityPlaceholder} />
-            </Field>
           </div>
           {/* people never see this field; bots fill it */}
           <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -1826,14 +1868,16 @@ function BizForm({ cfg, biz, onBiz, innerRef }) {
               <input name="cbw_check" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" value={q.contact.hp} onChange={(e) => q.setContact((c) => ({ ...c, hp: e.target.value }))} />
             </label>
           </div>
+          {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">Please check the boxes marked in red, then send again.</p> : null}
+          {q.status === 'error' && q.lastForm === 'simple' ? <div className="mt-3"><SendError /></div> : null}
+          <div className="mt-4 grid gap-2.5">
+            <SendButton label="Send my mockup + Starter Pack" />
+            <Consent />
+          </div>
         </>
-      ) : null}
-      {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{!tapped ? 'Please answer the three questions above.' : 'Please check the boxes marked in red, then send again.'}</p> : null}
-      {q.status === 'error' && q.lastForm === 'simple' ? <div className="mt-3"><SendError /></div> : null}
-      <div className="mt-4 grid gap-2.5">
-        <SendButton label="Get my written total" />
-        <Consent />
-      </div>
+      ) : (
+        <p className="mt-5 text-[13px] text-zinc-500">Question {step} of 5 · about a minute · free</p>
+      )}
     </form>
   );
 }
@@ -1858,11 +1902,14 @@ function BizThanks() {
         <Check className="h-7 w-7" strokeWidth={3} />
       </div>
       <h3 className="mt-4 text-2xl font-extrabold leading-tight" style={{ fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' }}>
-        Thanks{r.first ? `, ${r.first}` : ''}. Your request is in.
+        Thanks{r.first ? `, ${r.first}` : ''}. Your mockup is on our designer’s desk.
       </h3>
-      <p className="mt-2 text-[16px] leading-relaxed text-zinc-700">Choose a short call with Vlad, our founder, to go through your setup. Your written total follows the call{r.email ? `, at ${r.email}` : ''}.</p>
+      <ul className="mt-3 grid gap-2 text-[16px] leading-relaxed text-zinc-700">
+        <li className="flex items-start gap-2"><Check className="mt-1 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden /><span><b>Your Starter Pack</b> is on its way{r.email ? ` to ${r.email}` : ''}: the full price list, the walkthrough video and the build options. Check spam if you do not see it.</span></li>
+        <li className="flex items-start gap-2"><Check className="mt-1 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden /><span><b>Your custom mockup</b> follows by email, with your branding on a Coffee Bike. Have a logo file? Reply to our email with it.</span></li>
+      </ul>
       <div className="mt-5 rounded-xl border-2 border-zinc-900 p-4">
-        {q.booking ? null : <p className="flex items-center gap-2 font-extrabold"><Calendar className="h-5 w-5 flex-none" aria-hidden /> Pick a time that suits you.</p>}
+        {q.booking ? null : <p className="flex items-center gap-2 font-extrabold"><Calendar className="h-5 w-5 flex-none" aria-hidden /> Want to talk it through with Vlad, our founder? Pick a time.</p>}
         <div className={q.booking ? '' : 'mt-3'}><TimePicker leadId={r.id} calendar="discovery" fallbackUrl={fallback} market={q.market} intent={q.intent} booked={q.booking} onBooked={q.setBooking} /></div>
       </div>
     </div>
@@ -1870,9 +1917,9 @@ function BizThanks() {
 }
 
 /** The business pages' form, the texted code and the thank-you with the founder's calendar. */
-export function BizFlow({ cfg, biz, onBiz, innerRef }) {
+export function BizFlow({ biz, onBiz, innerRef }) {
   const q = useQuote();
   if (q.status === 'done') return <BizThanks />;
   if (q.status === 'code') return <div className="rounded-2xl bg-white p-4 text-zinc-950 sm:p-6"><PhoneCode where="biz" /></div>;
-  return <BizForm cfg={cfg} biz={biz} onBiz={onBiz} innerRef={innerRef} />;
+  return <BizForm biz={biz} onBiz={onBiz} innerRef={innerRef} />;
 }
