@@ -1724,9 +1724,11 @@ export const BIZ_WHEN = [
   { v: 'later', t: 'Summer or later' },
   { v: 'exploring', t: 'Just exploring' },
 ];
+// Vlad, 11 Dec 2026: Canada gets the Canadian Starter Pack; the USA and "Other" get the US one
 export const BIZ_COUNTRY = [
-  { v: 'us', t: 'USA' },
   { v: 'ca', t: 'Canada' },
+  { v: 'us', t: 'USA' },
+  { v: 'other', t: 'Other' },
 ];
 // Vlad, 11 Dec 2026: "do you currently own and/or manage a business"; yes opens Instagram / website, no opens "share your idea"
 export const BIZ_RUNS = [
@@ -1829,8 +1831,8 @@ function BizForm({ biz, onBiz, innerRef }) {
           <Pills name="Where will you use it?" options={BIZ_COUNTRY} value={biz.country} onPick={(v) => pick('country', v)} />
           {biz.country ? (
             <Opened>
-              <Field label={biz.country === 'ca' ? 'Your city and province' : 'Your city and state'} hint="For your shipping cost." error={show('location')} data-field="location">
-                <input className={input} value={q.contact.location} onChange={set('location')} onBlur={blur('location')} autoComplete="address-level2" placeholder={M.cityPlaceholder} />
+              <Field label={biz.country === 'ca' ? 'Your city and province' : biz.country === 'other' ? 'Your city and country' : 'Your city and state'} hint="For your shipping cost." error={show('location')} data-field="location">
+                <input className={input} value={q.contact.location} onChange={set('location')} onBlur={blur('location')} autoComplete="address-level2" placeholder={biz.country === 'other' ? 'e.g. London, UK' : M.cityPlaceholder} />
               </Field>
             </Opened>
           ) : null}
@@ -1857,8 +1859,8 @@ function BizForm({ biz, onBiz, innerRef }) {
                 </button>
               ) : null}
             </Field>
-            <Field label="Mobile number" hint="Any format works. We text a 4-digit code to confirm it." error={show('phone')} data-field="phone">
-              <input className={input} type="tel" inputMode="tel" value={q.contact.phone} onChange={set('phone')} onBlur={blur('phone')} autoComplete="tel" placeholder={M.phonePlaceholder} />
+            <Field label="Mobile number" hint={biz.country === 'other' ? 'Start with + and your country code. We text a 4-digit code to confirm it.' : 'Any format works. We text a 4-digit code to confirm it.'} error={show('phone')} data-field="phone">
+              <input className={input} type="tel" inputMode="tel" value={q.contact.phone} onChange={set('phone')} onBlur={blur('phone')} autoComplete="tel" placeholder={biz.country === 'other' ? '+44 7700 900123' : M.phonePlaceholder} />
             </Field>
           </div>
           {/* people never see this field; bots fill it */}

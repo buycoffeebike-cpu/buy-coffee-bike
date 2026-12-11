@@ -357,7 +357,8 @@ export default function BizPage({ cat }) {
       if (/^America\/(Vancouver|Edmonton|Calgary|Regina|Winnipeg|Toronto|Montreal|Halifax|St_Johns|Moncton|Whitehorse|Yellowknife|Iqaluit)/.test(tz) || /^Canada\//.test(tz)) setGuess('ca');
     } catch {}
   }, []);
-  const market = biz.country || guess;
+  // Canada = the Canadian market (and Starter Pack); the USA and Other = the US one
+  const market = biz.country ? (biz.country === 'ca' ? 'ca' : 'us') : guess;
   const extra = useMemo(() => {
     const when = BIZ_WHEN.find((w) => w.v === biz.when)?.t;
     const country = BIZ_COUNTRY.find((c) => c.v === biz.country)?.t;
@@ -371,7 +372,7 @@ export default function BizPage({ cat }) {
       biz.runs !== 'no' && clean(biz.site, 120) ? `Instagram or website: ${clean(biz.site, 120)} ;` : '',
       biz.runs === 'no' && clean(biz.idea, 400) ? `Their idea: ${clean(biz.idea, 400)} ;` : '',
       decides ? `Who decides: ${decides}.` : '',
-      country ? `Country: ${country}.` : '',
+      country ? `Country: ${country}${biz.country === 'other' ? ' (outside the USA and Canada, US Starter Pack)' : ''}.` : '',
       when ? `Wants it ready: ${when}.` : '',
       'Page prices from US$15,850 / CA$22,500, December offer shown.',
     ].filter(Boolean).join(' ');
