@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import LiteYouTube from '../../components/LiteYouTube';
 import { FINANCING } from '../../components/FinancingBanner';
-import { ADDRESS, INCLUDED, LOGO, OWNERS, SPEC_SHEET, WALKTHROUGH_ID, whatsappLink } from './content';
+import { ADDRESS, FOUNDER, INCLUDED, LOGO, OWNERS, SPEC_SHEET, WALKTHROUGH_ID, whatsappLink } from './content';
 import { BIZ_COUNTRY, BIZ_DECIDES, BIZ_RUNS, BIZ_WHEN, BizFlow, QuoteProvider, RED, useQuote } from './quote';
 
 const DISPLAY = { fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' };
@@ -65,7 +65,6 @@ export const BIZ = {
     eyebrow: 'For cafés and roasters',
     h1: ['Take your café', 'beyond the counter.'],
     sub: 'Serve your own coffee at markets, offices and booked events. A complete mobile coffee shop in your branding, ready to work.',
-    hero: 'Swan Valley Coffee Roasters',
     chips: ['Espresso machine, water and fridge included', 'One person sets it up', 'No franchise. No royalties.'],
     whyHead: 'Why a café or roaster adds one',
     why: [
@@ -93,7 +92,6 @@ export const BIZ = {
     eyebrow: 'For caterers, bakeries and food businesses',
     h1: ['Add a coffee bar', 'to your food business.'],
     sub: 'Bring espresso drinks to your catering jobs, markets and service stops. The machine, the water and the fridge come together in one mobile station.',
-    hero: 'SIP Espresso Bar',
     chips: ['A complete coffee station', 'One person sets it up', 'No franchise. No royalties.'],
     whyHead: 'Why a food business adds one',
     why: [
@@ -121,7 +119,6 @@ export const BIZ = {
     eyebrow: 'For hotels, venues, agencies and brand teams',
     h1: ['Own your branded', 'coffee bar.'],
     sub: 'Serve coffee in your branding in guest spaces, at client events and on brand campaigns. One complete unit, used across your whole calendar.',
-    hero: 'Ampelos Coffee',
     chips: ['Fully branded for you', 'Works indoors and outdoors', 'One person sets it up'],
     whyHead: 'Why a venue, agency or brand team adds one',
     why: [
@@ -145,6 +142,66 @@ export const BIZ = {
     ],
   },
 };
+
+/** The bike in photos, the same swipe gallery as the plan page (Vlad, 11 Dec 2026: "same as our beginner entrepreneurs page
+ *  with scrolling gallery"). Copied here so the plan page stays untouched while its pilot runs. */
+const GALLERY = [
+  ['open', 'Open and ready to serve'],
+  ['open-barista-side', 'The barista side'],
+  ['closed', 'Closed for the ride'],
+  ['closed-side', 'Closed, from the side'],
+  ['counter', 'The working counter'],
+  ['espresso-machine', 'Fracino UK dual-fuel espresso machine'],
+  ['sinks', 'Sinks with hot and cold water'],
+  ['fridge-switches', 'Slide-out fridge and the control switches'],
+  ['power-fridge', 'The battery and power system'],
+  ['cup-holders', 'Built-in holders on the worktop'],
+  ['display', 'Rider display and controls'],
+  ['wheel-suspension', 'Heavy-duty rear wheels with suspension'],
+  ['hydraulic-brake', 'Hydraulic brakes'],
+  ['led-sign', 'Your sign, lit up'],
+];
+function Gallery({ intent }) {
+  const ref = useRef(null);
+  const [i, setI] = useState(0);
+  const seen = useRef(false);
+  const go = (n) => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollTo({ left: Math.max(0, Math.min(GALLERY.length - 1, n)) * el.clientWidth, behavior: 'smooth' });
+  };
+  const onScroll = () => {
+    const el = ref.current;
+    if (!el) return;
+    const k = Math.round(el.scrollLeft / el.clientWidth);
+    setI(k);
+    if (k > 0 && !seen.current) { seen.current = true; track('gallery_swipe', { intent }); }
+  };
+  const arrow = 'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-zinc-950 shadow-md disabled:opacity-0';
+  return (
+    <div className="mt-5">
+      <div className="relative">
+        <div ref={ref} onScroll={onScroll} className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-zinc-100 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {GALLERY.map(([f, t]) => (
+            <div key={f} className="relative aspect-[4/3] w-full flex-none snap-center">
+              <Image src={V2(f)} alt={`Coffee Bike: ${t.toLowerCase()}`} fill sizes="(min-width: 768px) 720px, 100vw" className="object-cover" loading="lazy" />
+            </div>
+          ))}
+        </div>
+        <button type="button" aria-label="Previous photo" disabled={i === 0} onClick={() => go(i - 1)} className={`${arrow} left-2`}><ChevronDown className="h-6 w-6 rotate-90" aria-hidden /></button>
+        <button type="button" aria-label="Next photo" disabled={i === GALLERY.length - 1} onClick={() => go(i + 1)} className={`${arrow} right-2`}><ChevronDown className="h-6 w-6 -rotate-90" aria-hidden /></button>
+      </div>
+      <p className="mt-2 flex items-baseline justify-between gap-3 text-[14px]"><span className="font-bold text-zinc-900">{GALLERY[i]?.[1]}</span><span className="flex-none tabular-nums text-zinc-500">{i + 1} / {GALLERY.length}</span></p>
+      <div className="mt-2 grid grid-cols-7 gap-1.5">
+        {GALLERY.map(([f, t], n) => (
+          <button key={f} type="button" aria-label={t} onClick={() => go(n)} className={`relative aspect-square overflow-hidden rounded-md border-2 ${n === i ? 'border-zinc-950' : 'border-transparent opacity-70'}`}>
+            <Image src={V2(f)} alt="" fill sizes="60px" className="object-cover" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Section({ id, tone = 'light', children }) {
   const bg = tone === 'dark' ? 'bg-zinc-950 text-white' : tone === 'soft' ? 'bg-[#F4F4F3]' : 'bg-white';
@@ -179,7 +236,6 @@ function Page({ cat, biz, setBiz }) {
   const q = useQuote();
   const formRef = useRef(null);
   const [bar, setBar] = useState(true);
-  const hero = owner(C.hero);
   useEffect(() => {
     track('biz_page_view', { intent: C.intent });
     const el = document.getElementById('quote');
@@ -205,14 +261,12 @@ function Page({ cat, biz, setBiz }) {
             <h1 className="mt-2 text-[clamp(1.7rem,8.6vw,2.4rem)] font-extrabold leading-[1.05] tracking-tight md:text-[3.4rem]" style={DISPLAY}>{C.h1.map((l) => <span key={l} className="block">{l}</span>)}</h1>
             <p className="mt-3 text-[16px] leading-relaxed text-zinc-700">{C.sub}</p>
           </div>
-          {hero ? (
-            <figure>
-              <div className="relative aspect-[5/4] overflow-hidden rounded-2xl bg-zinc-200">
-                <Image src={hero.img} alt={`${hero.biz}: a Coffee Bike in their own branding`} fill priority sizes="(min-width: 768px) 720px, 100vw" className="object-cover" />
-              </div>
-              <figcaption className="mt-1.5 text-[12.5px] text-zinc-500">{hero.biz}, {hero.place}</figcaption>
-            </figure>
-          ) : null}
+          <figure>
+            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-zinc-200 sm:aspect-[5/4]">
+              <Image src={FOUNDER} alt="Vlad Priadko, founder of Coffee Bike World, leaning on an open red Coffee Bike" fill priority sizes="(min-width: 768px) 720px, 100vw" className="object-cover" style={{ objectPosition: '50% 45%' }} />
+            </div>
+            <figcaption className="mt-1.5 text-[12.5px] text-zinc-500">Vlad, our founder, with the Coffee Bike</figcaption>
+          </figure>
           <Price />
           <ul className="grid gap-1.5">
             {C.chips.map((c) => (
@@ -282,14 +336,7 @@ function Page({ cat, biz, setBiz }) {
 
       <Section id="included">
         <H2>What is on board</H2>
-        <div className="mt-5 grid grid-cols-2 gap-2.5">
-          {[['open', 'Open and ready to serve'], ['espresso-machine', 'Commercial espresso machine'], ['sinks', 'Hot and cold running water'], ['led-sign', 'Your name on the LED sign']].map(([f, t]) => (
-            <figure key={f}>
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-zinc-100"><Image src={V2(f)} alt={t} fill sizes="(min-width: 768px) 350px, 50vw" className="object-cover" /></div>
-              <figcaption className="mt-1 text-[12.5px] text-zinc-600">{t}</figcaption>
-            </figure>
-          ))}
-        </div>
+        <Gallery intent={C.intent} />
         <ul className="mt-5 grid gap-2">
           {INCLUDED.map((x) => (
             <li key={x} className="flex items-start gap-2 text-[15px] leading-snug text-zinc-800"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{x}</li>
