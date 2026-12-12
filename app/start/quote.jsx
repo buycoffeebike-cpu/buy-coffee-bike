@@ -1873,7 +1873,7 @@ function BizForm({ biz, onBiz, innerRef }) {
           {tried && !ok ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">Please check the boxes marked in red, then send again.</p> : null}
           {q.status === 'error' && q.lastForm === 'simple' ? <div className="mt-3"><SendError /></div> : null}
           <div className="mt-4 grid gap-2.5">
-            <SendButton label="Send my mockup + Starter Pack" />
+            <SendButton label="Get my free Starter Pack + mockup" />
             <Consent />
           </div>
         </>
@@ -1907,7 +1907,7 @@ function BizThanks() {
         Thanks{r.first ? `, ${r.first}` : ''}. Your mockup is on our designer’s desk.
       </h3>
       <ul className="mt-3 grid gap-2 text-[16px] leading-relaxed text-zinc-700">
-        <li className="flex items-start gap-2"><Check className="mt-1 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden /><span><b>Your Starter Pack</b> is on its way{r.email ? ` to ${r.email}` : ''}: the full price list, the walkthrough video and the build options. Check spam if you do not see it.</span></li>
+        <li className="flex items-start gap-2"><Check className="mt-1 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden /><span><b>Your Starter Pack</b> is on its way{r.email ? ` to ${r.email}` : ''}: the full price list, the walkthrough video, owner stories and more. Check spam if you do not see it.</span></li>
         <li className="flex items-start gap-2"><Check className="mt-1 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden /><span><b>Your custom mockup</b> follows by email, with your branding on a Coffee Bike. Have a logo file? Reply to our email with it.</span></li>
       </ul>
       <div className="mt-5 rounded-xl border-2 border-zinc-900 p-4">

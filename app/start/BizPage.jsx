@@ -9,10 +9,9 @@
  */
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Globe } from 'lucide-react';
 import LiteYouTube from '../../components/LiteYouTube';
-import { FINANCING } from '../../components/FinancingBanner';
-import { ADDRESS, FOUNDER, INCLUDED, LOGO, OWNERS, SPEC_SHEET, WALKTHROUGH_ID, whatsappLink } from './content';
+import { ADDRESS, FOUNDER, INCLUDED, LOGO, OWNERS, WALKTHROUGH_ID, whatsappLink } from './content';
 import { BIZ_COUNTRY, BIZ_DECIDES, BIZ_RUNS, BIZ_WHEN, BizFlow, QuoteProvider, RED, useQuote } from './quote';
 
 const DISPLAY = { fontFamily: 'var(--font-display), Inter, system-ui, sans-serif' };
@@ -29,16 +28,16 @@ const track = (name, params) => {
 // The December offer, in Vlad's approved words (the business email of 7 Dec 2026): stated flat, no hedge (his rule).
 const DECEMBER = [
   { t: 'Write off the full cost.', d: 'Buy your Coffee Bike in December and write off the entire purchase as a business expense.' },
-  { t: 'Vol. 3 at the Vol. 2 price.', d: 'Our new model, for the first 20 customers: a body that lowers for transport, new suspension and an optional matching trailer.' },
-  { t: 'Delivered by the beginning of March.', d: 'Orders placed in December arrive in time to start the season.' },
+  { t: 'Vol. 3 at the Vol. 2 price.', d: 'Our new model, for the first 20 customers. Ask us for the full list of new features.', tag: 'Top secret · not publicly announced yet' },
+  { t: 'Delivery in March.', d: 'Orders placed in December arrive in time to start the season.' },
   { t: 'Financing in both countries.', d: 'From US$299 a month in the USA or CA$475 a month in Canada, up to 84 months, on approved credit.' },
 ];
 
 const STEPS = [
-  { t: 'Answer five quick questions', d: 'Taps, not typing. About a minute.' },
-  { t: 'Your Starter Pack arrives right away', d: 'The full price list, the walkthrough video and the build options, by email.' },
-  { t: 'Your custom mockup follows', d: 'Our in-house designer puts your logo and colours on a Coffee Bike. It is free.' },
-  { t: 'Talk to Vlad, our founder, when you are ready', d: 'A short call about your menu, your sites and the right setup.' },
+  { t: 'Answer five quick questions', d: 'We get back to you right away.' },
+  { t: 'Your Starter Pack arrives right away', d: 'The full price list, the walkthrough video, owner stories and more, by email.' },
+  { t: 'Your custom mockup follows', d: 'Our in-house designer puts your logo and colours on a Coffee Bike. It is free, and it is just an idea to start from: you can provide your own final design.' },
+  { t: 'An intro call with our team, then Vlad, our founder', d: 'Get in touch with our team for the intro call, and talk to Vlad, our founder, to finalize everything when you are ready. We guide you through the entire process and suggest the best options for your needs and vision, from our own 8 years of experience, 3,000+ events and 1 million+ cups served.' },
 ];
 
 // what the form sends (the hook of the page and the ads)
@@ -46,11 +45,11 @@ const GET = [
   ['Your custom mockup', 'Your logo and colours on a Coffee Bike, made by our in-house designer.'],
   ['The full price list', 'Every model and option, in US and Canadian dollars.'],
   ['The walkthrough video', 'Every compartment, the espresso machine and how it rides.'],
-  ['Build options', 'Layouts for espresso, cold drinks and food.'],
+  ['Owner stories', 'Current Coffee Bike owners and their feedback, in their own words.'],
 ];
 
 const FAQ_SHARED = {
-  power: 'Indoors it runs from a standard outlet. Outdoors it runs on propane and its own batteries. Hot and cold running water, a 3-compartment sink and a fridge are built in.',
+  power: 'Indoors it runs from a standard outlet. Outdoors it runs on propane and its own batteries. Hot and cold running water, a 3-compartment sink and a fridge are built in. Customizations are possible as well: tell us what you need.',
   staff: 'One person sets it up and serves from it. It makes about 60–100 drinks an hour. Every bike comes with setup videos and a barista manual, and barista training is available.',
   brand: 'Yes. The body and canopy are made in your colours with your logo, and the LED sign carries your name. Send us your logo and we will make a free mockup of your Coffee Bike.',
   time: 'About 4–6 weeks to build and 2–4 weeks to deliver. Orders placed in December are delivered by the beginning of March.',
@@ -78,7 +77,7 @@ export const BIZ = {
     formHead: 'See your café on a Coffee Bike',
     faq: [
       ['How do power and water work away from the shop?', FAQ_SHARED.power],
-      ['How do we move and store it?', 'It is an electric cargo bike, so it rides to nearby stops and rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option for longer trips.'],
+      ['How do we move and store it?', 'It is an electric cargo bike, so it rides to nearby stops. For longer trips and for storage, tell us about your setup and we go through the options with you.'],
       ['How many staff does it need?', FAQ_SHARED.staff],
       ['Can it match our café?', FAQ_SHARED.brand],
       ['When will it arrive?', FAQ_SHARED.time],
@@ -105,7 +104,7 @@ export const BIZ = {
     formHead: 'See your brand on a Coffee Bike',
     faq: [
       ['What does a service site need?', FAQ_SHARED.power],
-      ['Will it fit our transport?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
+      ['Will it fit our transport?', 'Tell us what you drive and we go through the dimensions and the transport options with you.'],
       ['Can one person run it?', FAQ_SHARED.staff],
       ['Can it carry our branding?', FAQ_SHARED.brand],
       ['Will it arrive for the spring season?', FAQ_SHARED.time],
@@ -124,7 +123,7 @@ export const BIZ = {
     why: [
       ['Yours, not rented.', 'The same unit for every event on your calendar, ready when you are.'],
       ['Branded end to end.', 'Body, canopy and LED sign in your colours with your logo, or your client’s.'],
-      ['Rolls in. Plugs in. Serves.', 'Through a standard door, on a standard outlet indoors, on propane outdoors.'],
+      ['Rolls in. Plugs in. Serves.', 'A standard outlet indoors, propane outdoors.'],
       ['A real espresso bar.', 'Commercial espresso machine, running water and a fridge. About 60–100 drinks an hour.'],
     ],
     proofHead: 'Real branded builds, not concept pictures',
@@ -133,7 +132,7 @@ export const BIZ = {
     formHead: 'See your brand on a Coffee Bike',
     faq: [
       ['Can it serve indoors and outdoors?', FAQ_SHARED.power],
-      ['Will it fit our doors and storage?', 'It rolls through a standard door. The new Vol. 3 body lowers for transport and storage, and a matching trailer is an option. The full dimensions are in the spec sheet below.'],
+      ['Will it fit our doors and storage?', 'Tell us about your space and we go through the dimensions and the storage options with you.'],
       ['Who staffs it?', `Your own team. ${FAQ_SHARED.staff}`],
       ['Can we see our branding first?', FAQ_SHARED.brand],
       ['When can we plan our first event?', FAQ_SHARED.time],
@@ -213,7 +212,7 @@ function Section({ id, tone = 'light', children }) {
 }
 const H2 = ({ children, dark = false }) => <h2 className={`text-[1.6rem] font-extrabold leading-[1.1] tracking-tight md:text-4xl ${dark ? 'text-white' : 'text-zinc-950'}`} style={{ ...DISPLAY, ...BALANCE }}>{children}</h2>;
 
-function Cta({ where, label = 'Get my free custom mockup', className = '' }) {
+function Cta({ where, label = 'Get a free Starter Pack and custom mockup', className = '' }) {
   const q = useQuote();
   return (
     <a href="#quote" onClick={() => track('cta_click', { where, intent: q.intent, market: q.market })} className={`inline-flex w-full items-center justify-center rounded-xl px-5 py-4 text-center text-lg font-extrabold leading-tight text-white shadow-sm ${className}`} style={{ backgroundColor: RED }}>
@@ -268,6 +267,7 @@ function Page({ cat, biz, setBiz }) {
             <figcaption className="mt-1.5 text-[12.5px] text-zinc-500">Vlad, our founder, with the Coffee Bike</figcaption>
           </figure>
           <Price />
+          <p className="flex items-center gap-2 rounded-xl bg-zinc-950 px-3.5 py-2.5 text-[14.5px] font-bold leading-snug text-white"><Globe className="h-5 w-5 flex-none" style={{ color: '#FF6B6F' }} aria-hidden />We deliver to Canada, the USA and anywhere in the world.</p>
           <ul className="grid gap-1.5">
             {C.chips.map((c) => (
               <li key={c} className="flex items-start gap-2 text-[15px] font-semibold leading-snug text-zinc-900"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{c}</li>
@@ -281,6 +281,11 @@ function Page({ cat, biz, setBiz }) {
       <Section id="get">
         <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: RED }}>Free, by email</p>
         <div className="mt-2"><H2>Your custom mockup and Starter Pack</H2></div>
+        <div className="mt-5 grid grid-cols-[1fr_auto_1.35fr] items-center gap-3">
+          <figure><div className="relative aspect-square overflow-hidden rounded-xl border border-zinc-200 bg-white"><Image src="/buy-a-mobile-coffee-bike/start/example-daybreak-daisy-logo.jpg" alt="A coffee brand logo: Daybreak & Daisy Espresso Bar" fill sizes="200px" className="object-cover" /></div><figcaption className="mt-1.5 text-center text-[12.5px] font-bold text-zinc-700">Your logo</figcaption></figure>
+          <span className="pb-6 text-3xl font-bold" style={{ color: RED }} aria-hidden>→</span>
+          <figure><div className="relative aspect-square overflow-hidden rounded-xl border border-zinc-200 bg-white"><Image src="/buy-a-mobile-coffee-bike/start/example-daybreak-daisy.jpg" alt="A Coffee Bike in the Daybreak & Daisy branding" fill sizes="300px" className="object-cover" /></div><figcaption className="mt-1.5 text-center text-[12.5px] font-bold text-zinc-700">Your Coffee Bike</figcaption></figure>
+        </div>
         <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
           {GET.map(([t, d], i) => (
             <li key={t} className={`rounded-xl border-2 p-3.5 ${i === 0 ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200'}`}>
@@ -289,7 +294,8 @@ function Page({ cat, biz, setBiz }) {
             </li>
           ))}
         </ul>
-        <div className="mt-5"><Cta where="get" /></div>
+        <p className="mt-3 text-center text-[17px] font-extrabold uppercase tracking-wide" style={{ ...DISPLAY, color: RED }}>And more!</p>
+        <div className="mt-3"><Cta where="get" /></div>
       </Section>
 
       <Section id="december" tone="dark">
@@ -298,12 +304,26 @@ function Page({ cat, biz, setBiz }) {
         <ul className="mt-5 grid gap-3">
           {DECEMBER.map((x) => (
             <li key={x.t} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+              {x.tag ? <p className="mb-1.5 inline-block -rotate-1 rounded border-2 border-dashed px-2 py-0.5 whitespace-nowrap text-[10px] font-extrabold uppercase tracking-[0.06em]" style={{ color: '#FF6B6F', borderColor: '#FF6B6F' }}>{x.tag}</p> : null}
               <p className="text-[16.5px] font-extrabold leading-snug text-white" style={DISPLAY}>{x.t}</p>
               <p className="mt-1 text-[14.5px] leading-relaxed text-zinc-300">{x.d}</p>
             </li>
           ))}
         </ul>
         <div className="mt-5"><Cta where="december" /></div>
+      </Section>
+
+      <Section id="included" tone="soft">
+        <H2>What is on board</H2>
+        <Gallery intent={C.intent} />
+        <ul className="mt-5 grid gap-2">
+          {INCLUDED.map((x) => (
+            <li key={x} className="flex items-start gap-2 text-[15px] leading-snug text-zinc-800"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{x}</li>
+          ))}
+        </ul>
+        <div className="relative mt-6 aspect-video overflow-hidden rounded-2xl bg-zinc-900">
+          <LiteYouTube videoId={WALKTHROUGH_ID} title="Coffee Bike full walkthrough" trackingName={`coffee_bike_walkthrough_${C.intent}`} caption="Full walkthrough · 6 minutes" />
+        </div>
       </Section>
 
       <Section id="why">
@@ -332,20 +352,6 @@ function Page({ cat, biz, setBiz }) {
           ))}
         </div>
         <p className="mt-4 text-[13px] text-zinc-500">Running our own Coffee Bikes at paid events for 8+ years. As seen on CBC Dragons’ Den.</p>
-      </Section>
-
-      <Section id="included">
-        <H2>What is on board</H2>
-        <Gallery intent={C.intent} />
-        <ul className="mt-5 grid gap-2">
-          {INCLUDED.map((x) => (
-            <li key={x} className="flex items-start gap-2 text-[15px] leading-snug text-zinc-800"><Check className="mt-0.5 h-[18px] w-[18px] flex-none" strokeWidth={3.5} style={{ color: RED }} aria-hidden />{x}</li>
-          ))}
-        </ul>
-        <div className="relative mt-6 aspect-video overflow-hidden rounded-2xl bg-zinc-900">
-          <LiteYouTube videoId={WALKTHROUGH_ID} title="Coffee Bike full walkthrough" trackingName={`coffee_bike_walkthrough_${C.intent}`} caption="Full walkthrough · 6 minutes" />
-        </div>
-        <p className="mt-3 text-[13.5px] text-zinc-600">Photos show Vol. 2. Your total is for the new Vol. 3. <a href={SPEC_SHEET} target="_blank" rel="noopener" className="font-semibold underline underline-offset-2" onClick={() => track('spec_sheet_click', { intent: C.intent })}>Open the spec sheet (PDF)</a></p>
       </Section>
 
       <Section id="how" tone="soft">
@@ -378,14 +384,14 @@ function Page({ cat, biz, setBiz }) {
           ))}
         </div>
         <div className="mt-6"><Cta where="faq" /></div>
-        <p className="mt-8 text-center text-[12.5px] leading-relaxed text-zinc-500">Coffee Bike World · {ADDRESS}<br />{FINANCING.us.basis} {FINANCING.ca.basis}</p>
+        <p className="mt-8 text-center text-[12.5px] leading-relaxed text-zinc-500">Coffee Bike World · {ADDRESS}</p>
       </Section>
 
       {bar && q.status !== 'done' ? (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 px-3 py-2.5 backdrop-blur md:hidden" style={{ paddingBottom: 'calc(0.625rem + env(safe-area-inset-bottom, 0px))' }}>
           <div className="mx-auto grid max-w-3xl grid-cols-[1fr_auto] items-center gap-3">
-            <p className="text-[12.5px] font-semibold leading-tight text-zinc-800">From US$15,850 · CA$22,500<span className="block font-normal text-zinc-500">Free custom mockup + Starter Pack</span></p>
-            <a href="#quote" onClick={() => track('cta_click', { where: 'bar', intent: C.intent, market: q.market })} className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-[15px] font-extrabold text-white" style={{ backgroundColor: RED }}>Get my mockup</a>
+            <p className="text-[12.5px] font-semibold leading-tight text-zinc-800">From US$15,850 · CA$22,500<span className="block font-normal text-zinc-500">Delivered worldwide</span></p>
+            <a href="#quote" onClick={() => track('cta_click', { where: 'bar', intent: C.intent, market: q.market })} className="inline-flex items-center justify-center rounded-lg px-4 py-3 text-[15px] font-extrabold text-white" style={{ backgroundColor: RED }}>Free pack + mockup</a>
           </div>
         </div>
       ) : null}
