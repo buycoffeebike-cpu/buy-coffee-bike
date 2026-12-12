@@ -95,7 +95,7 @@ export const BIZ = {
     whyHead: 'Why a food business adds one',
     why: [
       ['Coffee beside the food you already serve.', 'One more thing your customers already ask for.'],
-      ['A separate station for catering jobs.', 'It rolls in, plugs into a standard outlet and serves.'],
+      ['A separate station for catering jobs.', 'It arrives, opens up and serves, beside your food.'],
       ['Nothing else to buy.', 'Commercial espresso machine, hot and cold running water, sinks, fridge and storage are on board.'],
       ['Your brand, not ours.', 'Your colours, your logo and your name on the LED sign.'],
     ],
@@ -123,14 +123,28 @@ export const BIZ = {
     why: [
       ['Yours, not rented.', 'The same unit for every event on your calendar, ready when you are.'],
       ['Branded end to end.', 'Body, canopy and LED sign in your colours with your logo, or your client’s.'],
-      ['Rolls in. Plugs in. Serves.', 'A standard outlet indoors, propane outdoors.'],
+      ['More than a coffee shop on wheels.', 'The concept can be customized for brand activations, product sampling and marketing campaigns.'],
       ['A real espresso bar.', 'Commercial espresso machine, running water and a fridge. About 60–100 drinks an hour.'],
     ],
     proofHead: 'Real branded builds, not concept pictures',
     proofNote: 'A hotel, a college and a corporate marketing team already run theirs.',
     proof: ['Ampelos Coffee', 'Banana Cafe Bike', 'Cafe Racer Coffee Bike', 'Dibina Coffee'],
+    // Vlad, 12 Dec 2026: "not just a coffee shop on wheels but can be a great tool for marketing campaigns"
+    tool: {
+      eyebrow: 'For marketing teams',
+      head: 'A marketing tool, not only a coffee bar',
+      sub: 'People walk up to a Coffee Bike, stay for a drink and leave with your brand in their hand. We customize the concept to your campaign.',
+      items: [
+        ['Brand activations', 'Your campaign look on every panel, the canopy and the LED sign.'],
+        ['Product sampling', 'Hand out your product with a coffee, or serve drinks made with it.'],
+        ['Launches and pop-ups', 'A stand that arrives ready and draws a line.'],
+        ['Trade shows and client events', 'A reason to stop at your booth, and time to talk while the coffee is made.'],
+      ],
+      foot: 'Have a different idea? Tell us the campaign, and we shape the Coffee Bike around it.',
+    },
     formHead: 'See your brand on a Coffee Bike',
     faq: [
+      ['Can it be customized for a campaign?', 'Yes. The layout, the branding and what it serves can be customized for brand activations, sampling and other marketing campaigns. Tell us what you have in mind.'],
       ['Can it serve indoors and outdoors?', FAQ_SHARED.power],
       ['Will it fit our doors and storage?', 'Tell us about your space and we go through the dimensions and the storage options with you.'],
       ['Who staffs it?', `Your own team. ${FAQ_SHARED.staff}`],
@@ -337,6 +351,24 @@ function Page({ cat, biz, setBiz }) {
           ))}
         </ul>
       </Section>
+
+      {C.tool ? (
+        <Section id="tool" tone="dark">
+          <p className="text-xs font-bold uppercase tracking-[0.16em]" style={{ color: '#FF6B6F' }}>{C.tool.eyebrow}</p>
+          <div className="mt-2"><H2 dark>{C.tool.head}</H2></div>
+          <p className="mt-2 text-[15px] leading-relaxed text-zinc-300">{C.tool.sub}</p>
+          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+            {C.tool.items.map(([t, d]) => (
+              <li key={t} className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                <p className="text-[16.5px] font-extrabold leading-snug text-white" style={DISPLAY}>{t}</p>
+                <p className="mt-1 text-[14.5px] leading-relaxed text-zinc-300">{d}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-[15px] font-semibold leading-relaxed text-white">{C.tool.foot}</p>
+          <div className="mt-5"><Cta where="tool" /></div>
+        </Section>
+      ) : null}
 
       <Section id="proof" tone="soft">
         <H2>{C.proofHead}</H2>
